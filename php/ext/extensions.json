@@ -1,0 +1,217 @@
+[
+    {
+        "key": "bz2",
+        "name": "Bzip2",
+        "help": "book.bzip2.html"
+    },
+    {
+        "key": "com_dotnet",
+        "name": "COM and .Net",
+        "help": "book.com.html"
+    },
+    {
+        "key": "curl",
+        "name": "Client URL Library",
+        "help": "book.curl.html"
+    },
+    {
+        "key": "dba",
+        "name": "DBA",
+        "help": "book.dba.html"
+    },
+    {
+        "key": "enchant",
+        "name": "Enchant spelling library",
+        "help": "book.enchant.html"
+    },
+    {
+        "key": "exif",
+        "name": "Exchangeable image information",
+        "help": "book.exif.html"
+    },
+    {
+        "key": "ffi",
+        "name": "Foreign Function Interface",
+        "help": "book.ffi.html"
+    },
+    {
+        "key": "fileinfo",
+        "name": "File Information",
+        "help": "book.fileinfo.html"
+    },
+    {
+        "key": "ftp",
+        "name": "FTP",
+        "help": "book.ftp.html"
+    },
+    {
+        "key": "gd",
+        "name": "Image Processing and GD",
+        "help": "book.image.html"
+    },
+    {
+        "key": "gettext",
+        "name": "Gettext",
+        "help": "book.gettext.html"
+    },
+    {
+        "key": "gmp",
+        "name": "GNU Multiple Precision",
+        "help": "book.gmp.html"
+    },
+    {
+        "key": "imap",
+        "name": "IMAP, POP3 and NNTP",
+        "help": "book.imap.html"
+    },
+    {
+        "key": "intl",
+        "name": "Internationalization Functions",
+        "help": "book.intl.html"
+    },
+    {
+        "key": "ldap",
+        "name": "Lightweight Directory Access Protocol",
+        "help": "book.ldap.html"
+    },
+    {
+        "key": "mbstring",
+        "name": "Multibyte String",
+        "help": "book.mbstring.html"
+    },
+    {
+        "key": "mysqli",
+        "name": "MySQL Improved Extension",
+        "help": "book.mysqli.html"
+    },
+    {
+        "key": "oci8_19",
+        "name": "Oracle (PDO)",
+        "help": "book.oci8.html"
+    },
+    {
+        "key": "odbc",
+        "name": "ODBC (Unified)",
+        "help": "book.odbc.html"
+    },
+    {
+        "key": "opcache",
+        "name": "OPcache",
+        "help": "book.opcache.html"
+    },
+    {
+        "key": "openssl",
+        "name": "OpenSSL",
+        "help": "book.openssl.html"
+    },
+    {
+        "key": "pdo_firebird",
+        "name": "Firebird (PDO)",
+        "help": "ref.pdo-firebird.html"
+    },
+    {
+        "key": "pdo_mysql",
+        "name": "MySQL (PDO)",
+        "help": "ref.pdo-mysql.html"
+    },
+    {
+        "key": "pdo_oci",
+        "name": "Oracle (PDO)",
+        "help": "ref.pdo-oci.html"
+    },
+    {
+        "key": "pdo_odbc",
+        "name": "ODBC and DB2 (PDO)",
+        "help": "ref.pdo-odbc.html"
+    },
+    {
+        "key": "pdo_pgsql",
+        "name": "PostgreSQL (PDO)",
+        "help": "ref.pdo-pgsql.html"
+    },
+    {
+        "key": "pdo_sqlite",
+        "name": "SQLite (PDO)",
+        "help": "ref.pdo-sqlite.html"
+    },
+    {
+        "key": "pgsql",
+        "name": "PostgreSQL (PDO)",
+        "help": "ref.pdo-pgsql.html"
+    },
+    {
+        "key": "shmop",
+        "name": "Shared Memory",
+        "help": "book.shmop.html"
+    },
+    {
+        "key": "snmp",
+        "name": "SNMP",
+        "help": "book.snmp.html"
+    },
+    {
+        "key": "soap",
+        "name": "SOAP",
+        "help": "book.soap.html"
+    },
+    {
+        "key": "sockets",
+        "name": "Sockets",
+        "help": "book.sockets.html"
+    },
+    {
+        "key": "sodium",
+        "name": "Sodium",
+        "help": "book.sodium.html"
+    },
+    {
+        "key": "sqlite3",
+        "name": "SQLite3",
+        "help": "book.sqlite3.html"
+    },
+    {
+        "key": "tidy",
+        "name": "Tidy",
+        "help": "book.tidy.html"
+    },
+    {
+        "key": "xdebug",
+        "name": "Xdebug",
+        "help": "book.xdebug.html"
+    },
+    {
+        "key": "xsl",
+        "name": "XSL",
+        "help": "book.xsl.html"
+    },
+    {
+        "key": "xhprof",
+        "name": "Hierarchical Profiler",
+        "help": "book.xhprof.html"
+    },
+    {
+        "key": "xlswriter",
+        "name": "XLSWriter",
+        "help": "book.xlswriter.html"
+    },
+    {
+        "key": "dio",
+        "name": "Direct IO",
+        "help": "book.dio.html"
+    },
+    {
+        "key": "xdiff",
+        "name": "xdiff",
+        "help": "book.xdiff.html"
+    },
+    {
+        "key": "rar",
+        "name": "Rar Archiving",
+        "help": "book.rar.html"
+    },
+    {
+        "key": "mailparse",
+        "name": "Mailparse",
+        "help": "book.mailparse.html"
+    }
+]

@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Traits\LogsAudit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+
+class UserController extends Controller
+{
+    use LogsAudit;
+    private const ASSIGNABLE_ROLES = ['admin', 'staff', 'teacher', 'student'];
+
+    public function index(Request $request)
+    {
+        $tenantId = Auth::user()->tenant_id;
+        $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
+        $query = User::where('tenant_id', $tenantId)->where('is_superadmin', false);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                  ->orWhere('email', 'like', '%' . $search . '%');
+            });
+        }
+
+        if ($request->filled('role')) {
+            $query->whereJsonContains('roles', $request->role);
+        }
+
+        $users = $query->orderBy('name')->paginate($perPage)->withQueryString();
+
+        return view('users.index', compact('users', 'perPage'));
+    }
+
+    public function create()
+    {
+        return view('users.create', ['roles' => self::ASSIGNABLE_ROLES]);
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => ['required', 'email', 'max:255',
+                           \Illuminate\Validation\Rule::unique('users')->where(fn($q) => $q->where('tenant_id', Auth::user()->tenant_id))],
+            'password' => 'required|string|min:8|confirmed',
+            'roles'    => 'required|array|min:1',
+            'roles.*'  => 'in:' . implode(',', self::ASSIGNABLE_ROLES),
+        ]);
+
+        $user = User::create([
+            'tenant_id' => Auth::user()->tenant_id,
+            'name'      => $request->name,
+            'email'     => $request->email,
+            'password'  => $request->password,
+            'roles'     => $request->roles,
+            'is_active' => true,
+        ]);
+
+        $this->logAudit('create', 'users', $user->id, null, [
+            'name'  => $user->name,
+            'email' => $user->email,
+            'roles' => $user->roles,
+        ]);
+
+        return redirect()->route('users.index')->with('success', 'User created successfully.');
+    }
+
+    public function edit(User $user)
+    {
+        $this->authorizeUser($user);
+
+        return view('users.edit', ['user' => $user, 'roles' => self::ASSIGNABLE_ROLES]);
+    }
+
+    public function update(Request $request, User $user)
+    {
+        $this->authorizeUser($user);
+
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => ['required', 'email', 'max:255',
+                           \Illuminate\Validation\Rule::unique('users')->where(fn($q) => $q->where('tenant_id', Auth::user()->tenant_id))->ignore($user->id)],
+            'password' => 'nullable|string|min:8|confirmed',
+            'roles'    => 'required|array|min:1',
+            'roles.*'  => 'in:' . implode(',', self::ASSIGNABLE_ROLES),
+            'is_active' => 'boolean',
+        ]);
+
+        $old = ['name' => $user->name, 'email' => $user->email, 'roles' => $user->roles, 'is_active' => $user->is_active];
+
+        $data = [
+            'name'      => $request->name,
+            'email'     => $request->email,
+            'roles'     => $request->roles,
+            'is_active' => $request->boolean('is_active'),
+        ];
+
+        if ($request->filled('password')) {
+            $data['password'] = $request->password;
+        }
+
+        $user->update($data);
+
+        $this->logAudit('update', 'users', $user->id, $old, [
+            'name'      => $user->name,
+            'email'     => $user->email,
+            'roles'     => $user->roles,
+            'is_active' => $user->is_active,
+        ]);
+
+        return redirect()->route('users.index')->with('success', 'User updated successfully.');
+    }
+
+    public function destroy(User $user)
+    {
+        $this->authorizeUser($user);
+
+        $old = ['name' => $user->name, 'email' => $user->email];
+        $userId = $user->id;
+        $user->delete();
+
+        $this->logAudit('delete', 'users', $userId, $old, null);
+
+        return redirect()->route('users.index')->with('success', 'User deleted successfully.');
+    }
+
+    // Fix 2.5 — redirect to profile instead of raw 403 when admin tries to edit self
+    private function authorizeUser(User $user): void
+    {
+        if ($user->tenant_id !== Auth::user()->tenant_id) {
+            abort(403);
+        }
+
+        if ($user->id === Auth::id()) {
+            redirect()->route('profile.edit')->with('warning', 'Use the Profile page to edit your own account.')->send();
+            exit;
+        }
+    }
+}

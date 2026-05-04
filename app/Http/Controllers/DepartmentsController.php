@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Department;
+use App\Traits\LogsAudit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
+class DepartmentsController extends Controller
+{
+    use LogsAudit;
+
+    public function index(Request $request)
+    {
+        $tenantId = Auth::user()->tenant_id;
+        $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
+
+        $query = Department::where('tenant_id', $tenantId)
+            ->withCount(['teachers', 'subjects']);
+
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%')
+                  ->orWhere('code', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        $departments = $query->orderBy('name')->paginate($perPage)->withQueryString();
+
+        return view('departments.index', compact('departments', 'perPage'));
+    }
+
+    public function create()
+    {
+        return view('departments.create');
+    }
+
+    public function store(Request $request)
+    {
+        $tenantId = Auth::user()->tenant_id;
+
+        $request->validate([
+            'name'        => 'required|string|max:255',
+            'code'        => ['required', 'string', 'max:10', Rule::unique('departments')->where('tenant_id', $tenantId)],
+            'description' => 'nullable|string',
+        ]);
+
+        $department = Department::create([
+            'tenant_id'   => $tenantId,
+            'name'        => $request->name,
+            'code'        => strtoupper($request->code),
+            'description' => $request->description,
+        ]);
+
+        $this->logAudit('create', 'departments', $department->id, null, $department->toArray());
+
+        return redirect()->route('departments.index')->with('success', 'Department created successfully.');
+    }
+
+    public function show(Department $department)
+    {
+        $this->authorizeDepartment($department);
+        $department->load(['subjects', 'teachers']);
+        return view('departments.show', compact('department'));
+    }
+
+    public function edit(Department $department)
+    {
+        $this->authorizeDepartment($department);
+        return view('departments.edit', compact('department'));
+    }
+
+    public function update(Request $request, Department $department)
+    {
+        $this->authorizeDepartment($department);
+        $tenantId = Auth::user()->tenant_id;
+
+        $request->validate([
+            'name'        => 'required|string|max:255',
+            'code'        => ['required', 'string', 'max:10', Rule::unique('departments')->where('tenant_id', $tenantId)->ignore($department->id)],
+            'description' => 'nullable|string',
+        ]);
+
+        $old = $department->toArray();
+        $department->update([
+            'name'        => $request->name,
+            'code'        => strtoupper($request->code),
+            'description' => $request->description,
+        ]);
+
+        $this->logAudit('update', 'departments', $department->id, $old, $department->toArray());
+
+        return redirect()->route('departments.index')->with('success', 'Department updated successfully.');
+    }
+
+    public function destroy(Department $department)
+    {
+        $this->authorizeDepartment($department);
+
+        if ($department->subjects()->count() > 0 || $department->teachers()->count() > 0) {
+            return redirect()->back()->with('error', 'Cannot delete a department that has subjects or teachers assigned.');
+        }
+
+        $old = $department->toArray();
+        $department->delete();
+        $this->logAudit('delete', 'departments', $department->id, $old, null);
+
+        return redirect()->route('departments.index')->with('success', 'Department deleted.');
+    }
+
+    private function authorizeDepartment(Department $department): void
+    {
+        if ($department->tenant_id !== Auth::user()->tenant_id) {
+            abort(403);
+        }
+    }
+}

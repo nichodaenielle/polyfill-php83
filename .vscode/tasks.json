@@ -1,0 +1,50 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Install PHP dependencies",
+            "type": "shell",
+            "command": "C:\\xampp\\apps\\php\\php.exe composer.phar install",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Generate Laravel app key",
+            "type": "shell",
+            "command": "C:\\xampp\\apps\\php\\php.exe artisan key:generate",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Run database migrations",
+            "type": "shell",
+            "command": "C:\\xampp\\apps\\php\\php.exe artisan migrate",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Serve Laravel app",
+            "type": "shell",
+            "command": "C:\\xampp\\apps\\php\\php.exe artisan serve --host=127.0.0.1 --port=8000",
+            "isBackground": true,
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        }
+    ]
+}

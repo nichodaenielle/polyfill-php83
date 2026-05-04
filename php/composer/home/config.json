@@ -1,0 +1,6 @@
+{
+    "config": {
+        "vendor-dir": "%XAMPP_LITE_ROOT%\\tmp\\composer\\vendor",
+        "cache-dir": "%XAMPP_LITE_ROOT%\\tmp\\composer\\cache"}
+}
+
