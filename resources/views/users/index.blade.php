@@ -43,6 +43,7 @@
             <table class="table">
                 <thead>
                     <tr>
+                        <th></th>
                         <th>Name</th>
                         <th>Email</th>
                         <th>Roles</th>
@@ -54,6 +55,7 @@
                 <tbody>
                     @foreach($users as $user)
                         <tr>
+                            <td style="width:48px;"><x-avatar :user="$user" :size="32" /></td>
                             <td style="font-weight:500;">
                                 {{ $user->name }}
                                 @if($user->id === auth()->id())

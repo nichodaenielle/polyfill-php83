@@ -6,9 +6,11 @@
 <div style="max-width:700px;margin:0 auto;">
 
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
-        <div>
+        <div style="display:flex;align-items:center;gap:16px;">
+            <x-avatar :user="$user" :size="64" />
+            <div>
             <h1 style="font-size:1.75rem;font-weight:700;">My Profile</h1>
-            <p style="color:var(--text-secondary);margin-top:4px;">Your account information</p>
+            </div>
         </div>
         <a href="{{ route('profile.edit') }}" class="btn btn-primary">✎ Edit Profile</a>
     </div>

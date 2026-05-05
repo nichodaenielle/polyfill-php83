@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/edit', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile/avatar', [\App\Http\Controllers\ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::put('/profile/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('profile.password');
 
     // Scanner routes — all authenticated users
@@ -94,19 +95,21 @@ Route::middleware('auth')->group(function () {
 
         Route::resource('users', \App\Http\Controllers\UserController::class);
 
-        // Department hierarchy
-        Route::resource('departments', \App\Http\Controllers\DepartmentsController::class);
-        Route::resource('subjects', \App\Http\Controllers\SubjectsController::class);
-        Route::resource('enrollments', \App\Http\Controllers\EnrollmentController::class)->except(['edit', 'show']);
-        Route::get('/subjects/{subject}/teachers', [\App\Http\Controllers\EnrollmentController::class, 'teachersForSubject'])->name('subjects.teachers');
+        // Department hierarchy — admin only for CRUD
+        Route::resource('departments', \App\Http\Controllers\DepartmentsController::class)->except(['index', 'show']);
+        Route::post('/departments/{department}/assign-teacher', [\App\Http\Controllers\DepartmentsController::class, 'assignTeacher'])->name('departments.assign-teacher');
+        Route::delete('/departments/{department}/teachers/{teacher}', [\App\Http\Controllers\DepartmentsController::class, 'removeTeacher'])->name('departments.remove-teacher');
+        Route::resource('subjects', \App\Http\Controllers\SubjectsController::class)->except(['index', 'show']);
+        Route::post('/subjects/{subject}/assign-teacher', [\App\Http\Controllers\SubjectsController::class, 'assignTeacher'])->name('subjects.assign-teacher');
+        Route::delete('/subjects/{subject}/teachers/{teacher}', [\App\Http\Controllers\SubjectsController::class, 'removeTeacher'])->name('subjects.remove-teacher');
+        // enrollments destroy/update — admin only
+        Route::resource('enrollments', \App\Http\Controllers\EnrollmentController::class)->only(['destroy', 'update']);
 
-        // Fix 1.4 — events CRUD restricted to admin only
+        // Fix 1.4 / stubcode — events CRUD for admin and teacher (ownership enforced in controller)
         Route::resource('events', \App\Http\Controllers\EventController::class)->except(['index', 'show']);
 
         // Fix 1.6 — attendance edit/update/destroy restricted to admin only
         Route::resource('attendance', \App\Http\Controllers\AttendanceController::class)->only(['edit', 'update', 'destroy']);
-
-        Route::get('/audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit-logs');
 
         // Configuration
         Route::get('/admin/configuration', [\App\Http\Controllers\ConfigurationController::class, 'index'])->name('admin.configuration');
@@ -123,22 +126,34 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/config/fields/reorder', [\App\Http\Controllers\ConfigurationController::class, 'reorderFields'])->name('admin.config.fields.reorder');
     });
 
-    // Admin & Staff — records and reports CRUD
-    // Fix 1.5 — records CRUD restricted to admin,staff (teacher gets read-only below)
-    // Fix 1.3 — reports CRUD restricted to admin,staff (teacher gets read-only in shared group)
-    // IMPORTANT: records/fields/{category} MUST come before Route::resource('records')
+    // Admin & Staff — records, reports CRUD, audit logs
     Route::middleware('role:admin,staff')->group(function () {
+        Route::get('/audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit-logs');
         Route::get('/records/fields/{category}', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('records.fields');
         Route::resource('records', \App\Http\Controllers\RecordController::class)->except(['index', 'show']);
         Route::resource('reports', \App\Http\Controllers\ReportController::class)->except(['index', 'show', 'edit', 'update']);
         Route::get('/reports/{report}/export', [\App\Http\Controllers\ReportController::class, 'export'])->name('reports.export');
     });
 
-    // Admin, Staff & Teacher — attendance create/store
-    // Fix 1.2 — removed duplicate attendance.create group; resource handles it
+    // Admin, Staff & Teacher — attendance create/store, dept/subject/enrollment read-only
     Route::middleware('role:admin,staff,teacher')->group(function () {
         Route::get('/records/fields/{category}', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('records.fields.teacher');
         Route::resource('attendance', \App\Http\Controllers\AttendanceController::class)->only(['create', 'store']);
+        // Dept / subject / enrollment read-only
+        Route::get('/departments', [\App\Http\Controllers\DepartmentsController::class, 'index'])->name('departments.index');
+        Route::get('/departments/{department}', [\App\Http\Controllers\DepartmentsController::class, 'show'])->name('departments.show');
+        Route::get('/subjects', [\App\Http\Controllers\SubjectsController::class, 'index'])->name('subjects.index');
+        Route::get('/subjects/{subject}', [\App\Http\Controllers\SubjectsController::class, 'show'])->name('subjects.show');
+        Route::get('/enrollments', [\App\Http\Controllers\EnrollmentController::class, 'index'])->name('enrollments.index');
+        Route::get('/subjects/{subject}/teachers', [\App\Http\Controllers\EnrollmentController::class, 'teachersForSubject'])->name('subjects.teachers');
+        Route::get('/subjects/{subject}/enrolled-records', [\App\Http\Controllers\EnrollmentController::class, 'enrolledRecordsForSubject'])->name('subjects.enrolled-records');
+        // stubcode — teacher can create/store events (ownership enforced in controller)
+        Route::resource('events', \App\Http\Controllers\EventController::class)->only(['create', 'store']);
+    });
+
+    // Admin & Staff — enrollment create/store
+    Route::middleware('role:admin,staff')->group(function () {
+        Route::resource('enrollments', \App\Http\Controllers\EnrollmentController::class)->only(['create', 'store']);
     });
 
     // Shared read-only routes — all authenticated roles
@@ -154,6 +169,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/attendance/{attendance}', [\App\Http\Controllers\AttendanceController::class, 'show'])->name('attendance.show');
 
         Route::get('/reports', [\App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/my-attendance', [\App\Http\Controllers\ReportController::class, 'studentExport'])->name('reports.student.export');
         Route::get('/reports/{report}', [\App\Http\Controllers\ReportController::class, 'show'])->name('reports.show');
     });
 });

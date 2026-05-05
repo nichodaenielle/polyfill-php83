@@ -6,7 +6,9 @@
         <h1 style="font-size:1.75rem;font-weight:700;">Departments</h1>
         <p style="color:var(--text-secondary);margin-top:4px;">Manage academic departments and their structure</p>
     </div>
+    <?php if(in_array('admin', auth()->user()->roles ?? [])): ?>
     <a href="<?php echo e(route('departments.create')); ?>" class="btn btn-primary">+ Add Department</a>
+    <?php endif; ?>
 </div>
 
 <div class="card" style="margin-bottom:20px;">
@@ -51,12 +53,14 @@
                             <td>
                                 <div style="display:flex;gap:8px;">
                                     <a href="<?php echo e(route('departments.show', $dept)); ?>" class="btn btn-sm btn-ghost">View</a>
+                                    <?php if(in_array('admin', auth()->user()->roles ?? [])): ?>
                                     <a href="<?php echo e(route('departments.edit', $dept)); ?>" class="btn btn-sm btn-secondary">Edit</a>
                                     <form method="POST" action="<?php echo e(route('departments.destroy', $dept)); ?>">
                                         <?php echo csrf_field(); ?> <?php echo method_field('DELETE'); ?>
                                         <button type="submit" class="btn btn-sm btn-danger"
                                             data-delete="Delete department <?php echo e($dept->name); ?>?">Delete</button>
                                     </form>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>

@@ -7,7 +7,9 @@
         <h1 style="font-size:1.75rem;font-weight:700;">Enrollments</h1>
         <p style="color:var(--text-secondary);margin-top:4px;">Student subject assignments</p>
     </div>
+    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []))
     <a href="{{ route('enrollments.create') }}" class="btn btn-primary">+ Enroll Student</a>
+    @endif
 </div>
 
 <div class="card" style="margin-bottom:20px;">
@@ -55,7 +57,29 @@
                                 {{ $enrollment->subject->name ?? '—' }}
                             </td>
                             <td style="color:var(--text-secondary);">{{ $enrollment->subject->department->name ?? '—' }}</td>
-                            <td style="color:var(--text-secondary);">{{ $enrollment->teacher->name ?? '—' }}</td>
+                            <td>
+                                @if($enrollment->teacher)
+                                    <span style="font-size:0.875rem;">{{ $enrollment->teacher->name }}</span>
+                                @elseif(in_array('admin', auth()->user()->roles ?? []))
+                                    @php $subjectTeachers = $enrollment->subject->teachers ?? collect(); @endphp
+                                    @if($subjectTeachers->isNotEmpty())
+                                    <form method="POST" action="{{ route('enrollments.update', $enrollment) }}" style="display:flex;gap:6px;align-items:center;">
+                                        @csrf @method('PUT')
+                                        <select name="teacher_id" class="form-input" style="padding:5px 8px;font-size:0.8rem;width:140px;">
+                                            <option value="">Unassigned</option>
+                                            @foreach($subjectTeachers as $t)
+                                                <option value="{{ $t->id }}">{{ $t->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-secondary">Set</button>
+                                    </form>
+                                    @else
+                                        <span style="color:var(--text-muted);font-size:0.8rem;">—</span>
+                                    @endif
+                                @else
+                                    <span style="color:var(--text-muted);font-size:0.8rem;">—</span>
+                                @endif
+                            </td>
                             <td>
                                 <span class="badge {{ $enrollment->status === 'enrolled' ? 'badge-success' : ($enrollment->status === 'completed' ? 'badge-primary' : 'badge-danger') }}">
                                     {{ ucfirst($enrollment->status) }}
@@ -63,6 +87,7 @@
                             </td>
                             <td>
                                 <div style="display:flex;gap:8px;">
+                                    @if(in_array('admin', auth()->user()->roles ?? []))
                                     <form method="POST" action="{{ route('enrollments.update', $enrollment) }}" style="display:flex;gap:6px;align-items:center;">
                                         @csrf @method('PUT')
                                         <select name="status" class="form-input" style="padding:6px 10px;font-size:0.8rem;width:120px;">
@@ -77,6 +102,7 @@
                                         <button type="submit" class="btn btn-sm btn-danger"
                                             data-delete="Remove this enrollment?">Remove</button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

@@ -4,18 +4,23 @@
 <div class="card">
     <div class="card-header">
         <div>
-            <h3 class="card-title">Attendance Records</h3>
+            <h3 class="card-title"><?php echo e(isset($isStudentOnly) && $isStudentOnly ? 'My Attendance' : 'Attendance Records'); ?></h3>
             <p class="card-subtitle"><?php echo e($attendances->total()); ?> total entries</p>
         </div>
-        <?php if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? [])): ?>
-            <div class="flex gap-2">
-                <a href="<?php echo e(route('scanner')); ?>" class="btn btn-secondary">📷 Scanner</a>
-                <a href="<?php echo e(route('attendance.create')); ?>" class="btn btn-primary">+ Mark Attendance</a>
-            </div>
+        <?php if(isset($isStudentOnly) && $isStudentOnly): ?>
+            <a href="<?php echo e(route('reports.student.export')); ?>" class="btn btn-success">⬇ Export CSV</a>
+        <?php else: ?>
+            <?php if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? [])): ?>
+                <div class="flex gap-2">
+                    <a href="<?php echo e(route('scanner')); ?>" class="btn btn-secondary">📷 Scanner</a>
+                    <a href="<?php echo e(route('attendance.create')); ?>" class="btn btn-primary">+ Mark Attendance</a>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 
     
+    <?php if(!isset($isStudentOnly) || !$isStudentOnly): ?>
     <form method="GET" action="<?php echo e(route('attendance.index')); ?>" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;align-items:flex-end;">
         <div style="flex:1;min-width:180px;">
             <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Search</label>
@@ -47,6 +52,8 @@
             <?php endif; ?>
         </div>
     </form>
+
+    <?php endif; ?>
 
     <?php if($attendances->isEmpty()): ?>
         <div class="empty-state">

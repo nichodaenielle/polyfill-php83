@@ -96,7 +96,13 @@ class SubjectsController extends Controller
     {
         $this->authorizeSubject($subject);
         $subject->load(['department', 'teachers', 'studentAssignments.studentRecord']);
-        return view('subjects.show', compact('subject'));
+        $tenantId = Auth::user()->tenant_id;
+        $availableTeachers = User::where('tenant_id', $tenantId)
+            ->whereJsonContains('roles', 'teacher')
+            ->whereNotIn('id', $subject->teachers->pluck('id'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        return view('subjects.show', compact('subject', 'availableTeachers'));
     }
 
     public function edit(Subject $subject)
@@ -157,6 +163,33 @@ class SubjectsController extends Controller
         $this->logAudit('delete', 'subjects', $subject->id, $old, null);
 
         return redirect()->route('subjects.index')->with('success', 'Subject deleted.');
+    }
+
+    public function assignTeacher(Request $request, Subject $subject)
+    {
+        $this->authorizeSubject($subject);
+        $request->validate(['teacher_id' => 'required|exists:users,id']);
+        $subject->teachers()->syncWithoutDetaching([$request->teacher_id]);
+
+        // Backfill existing enrollment rows that have no teacher assigned
+        \App\Models\StudentSubjectAssignment::where('subject_id', $subject->id)
+            ->whereNull('teacher_id')
+            ->update(['teacher_id' => $request->teacher_id]);
+
+        return redirect()->route('subjects.show', $subject)->with('success', 'Teacher assigned.');
+    }
+
+    public function removeTeacher(Subject $subject, User $teacher)
+    {
+        $this->authorizeSubject($subject);
+        $subject->teachers()->detach($teacher->id);
+
+        // Clear teacher from enrollment rows for this subject
+        \App\Models\StudentSubjectAssignment::where('subject_id', $subject->id)
+            ->where('teacher_id', $teacher->id)
+            ->update(['teacher_id' => null]);
+
+        return redirect()->route('subjects.show', $subject)->with('success', 'Teacher removed.');
     }
 
     private function authorizeSubject(Subject $subject): void

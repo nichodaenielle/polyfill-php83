@@ -46,7 +46,7 @@
             </div>
         </div>
 
-        @if(in_array('admin', auth()->user()->roles ?? []))
+        @if(in_array('admin', auth()->user()->roles ?? []) || (in_array('teacher', auth()->user()->roles ?? []) && $event->teacher_id === auth()->id()))
         <div style="display:flex;gap:12px;padding-top:20px;border-top:1px solid var(--border);">
             <a href="{{ route('events.edit', $event->id) }}" class="btn btn-warning">Edit Event</a>
             <form method="POST" action="{{ route('events.destroy', $event->id) }}" style="display:inline;"
@@ -58,5 +58,39 @@
         </div>
         @endif
     </div>
+
+    @if($expectedRecords->count() > 0)
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Expected Attendees ({{ $expectedRecords->count() }})</h3>
+            <div style="font-size:0.8rem;color:var(--text-secondary);">
+                {{ count($attendedRecordIds) }} present &middot;
+                {{ $expectedRecords->count() - count($attendedRecordIds) }} absent
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr><th>Name</th><th>ID / QR</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    @foreach($expectedRecords as $record)
+                    <tr>
+                        <td style="font-weight:500;">{{ $record->name }}</td>
+                        <td style="color:var(--text-muted);font-size:0.8rem;">{{ $record->qr_code ?? '—' }}</td>
+                        <td>
+                            @if(in_array($record->id, $attendedRecordIds))
+                                <span class="badge badge-success">Present</span>
+                            @else
+                                <span class="badge badge-danger">Absent</span>
+                            @endif
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
 </div>
 @endsection

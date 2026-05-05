@@ -22,10 +22,20 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('users.update', $user) }}">
+        <form method="POST" action="{{ route('users.update', $user) }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             <div style="display:flex;flex-direction:column;gap:16px;">
+
+                <div style="display:flex;align-items:center;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+                    <x-avatar :user="$user" :size="56" />
+                    <div>
+                        <label class="form-label">Profile Photo</label>
+                        <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" class="form-input" style="padding:6px 10px;margin-top:6px;">
+                        <small style="font-size:0.75rem;color:var(--text-secondary);">Leave blank to keep current · Max 2 MB</small>
+                        @error('avatar')<span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>@enderror
+                    </div>
+                </div>
 
                 <div style="display:flex;flex-direction:column;gap:6px;">
                     <label class="form-label" for="name">Full Name *</label>

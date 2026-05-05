@@ -38,16 +38,43 @@ class ProfileController extends Controller
             }
         }
 
+        $request->validate([
+            'avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+        ]);
+
         $old = ['name' => $user->name, 'email' => $user->email];
 
-        $user->update([
-            'name'  => $request->name,
-            'email' => $request->email,
-        ]);
+        $data = ['name' => $request->name, 'email' => $request->email];
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar_path && file_exists(public_path($user->avatar_path))) {
+                unlink(public_path($user->avatar_path));
+            }
+            $dir = $user->tenant_id ? 'avatars/' . $user->tenant_id : 'avatars/superadmin';
+            if (!is_dir(public_path($dir))) {
+                mkdir(public_path($dir), 0755, true);
+            }
+            $ext  = $request->file('avatar')->getClientOriginalExtension();
+            $name = $user->id . '.' . $ext;
+            $request->file('avatar')->move(public_path($dir), $name);
+            $data['avatar_path'] = $dir . '/' . $name;
+        }
+
+        $user->update($data);
 
         $this->logAudit('update', 'users', $user->id, $old, ['name' => $user->name, 'email' => $user->email]);
 
         return redirect()->route('profile.show')->with('success', 'Profile updated successfully.');
+    }
+
+    public function removeAvatar()
+    {
+        $user = Auth::user();
+        if ($user->avatar_path && file_exists(public_path($user->avatar_path))) {
+            unlink(public_path($user->avatar_path));
+        }
+        $user->update(['avatar_path' => null]);
+        return redirect()->route('profile.edit')->with('success', 'Avatar removed.');
     }
 
     public function updatePassword(Request $request)

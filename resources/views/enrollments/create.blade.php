@@ -1,10 +1,15 @@
 @extends('layouts.app')
 @section('title', 'Enroll Student')
 @section('content')
+@php
+    $backUrl = request('subject_id')
+        ? route('subjects.show', request('subject_id'))
+        : route('enrollments.index');
+@endphp
 <div style="max-width:700px;margin:0 auto;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
         <h1 style="font-size:1.75rem;font-weight:700;">Enroll Student</h1>
-        <a href="{{ route('enrollments.index') }}" class="btn btn-secondary">← Back</a>
+        <a href="{{ $backUrl }}" class="btn btn-secondary">&#x2190; Back</a>
     </div>
     <div class="card">
         @if($errors->any())
@@ -12,6 +17,15 @@
                 <ul style="margin:0;padding-left:16px;">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
             </div>
         @endif
+
+        @if($students->isEmpty())
+            <div class="empty-state">
+                <div class="empty-state-icon">&#x1F9D1;</div>
+                <div class="empty-state-title">No student records found</div>
+                <div class="empty-state-description">Create records with type <strong>student</strong> before enrolling.</div>
+                <a href="{{ route('records.create') }}" class="btn btn-primary" style="margin-top:16px;">Create Record</a>
+            </div>
+        @else
         <form method="POST" action="{{ route('enrollments.store') }}">
             @csrf
             <div style="display:flex;flex-direction:column;gap:16px;">
@@ -21,13 +35,14 @@
                         <option value="">Select student</option>
                         @foreach($students as $student)
                             <option value="{{ $student->id }}" {{ old('student_record_id') == $student->id ? 'selected' : '' }}>
-                                {{ $student->name }} {{ $student->qr_code ? '(' . $student->qr_code . ')' : '' }}
+                                {{ $student->name }}{{ $student->qr_code ? ' (' . $student->qr_code . ')' : '' }}
                             </option>
                         @endforeach
                     </select>
                 </div>
+
                 <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label">Subject *</label>
+                    <label class="form-label">Subject (Stub Code) *</label>
                     <select name="subject_id" id="subjectSelect" class="form-input" required>
                         <option value="">Select subject</option>
                         @foreach($subjects as $subject)
@@ -39,26 +54,31 @@
                         @endforeach
                     </select>
                 </div>
+
                 <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label">Teacher *</label>
-                    <select name="teacher_id" id="teacherSelect" class="form-input" required>
+                    <label class="form-label">Teacher <span id="teacher-optional" style="color:var(--text-muted);font-weight:400;">(optional — assign if subject has teachers)</span></label>
+                    <select name="teacher_id" id="teacherSelect" class="form-input">
                         <option value="">Select subject first</option>
                     </select>
+                    <small id="no-teachers-msg" style="color:var(--text-muted);display:none;">No teachers assigned to this subject yet. You can enroll without one.</small>
                 </div>
+
                 <div style="display:flex;flex-direction:column;gap:6px;">
                     <label class="form-label">Status *</label>
                     <select name="status" class="form-input" required>
-                        <option value="enrolled" selected>Enrolled</option>
-                        <option value="completed">Completed</option>
-                        <option value="dropped">Dropped</option>
+                        <option value="enrolled" {{ old('status', 'enrolled') === 'enrolled' ? 'selected' : '' }}>Enrolled</option>
+                        <option value="completed" {{ old('status') === 'completed' ? 'selected' : '' }}>Completed</option>
+                        <option value="dropped" {{ old('status') === 'dropped' ? 'selected' : '' }}>Dropped</option>
                     </select>
                 </div>
+
                 <div style="display:flex;gap:12px;margin-top:8px;">
                     <button type="submit" class="btn btn-primary">Enroll Student</button>
-                    <a href="{{ route('enrollments.index') }}" class="btn btn-secondary">Cancel</a>
+                    <a href="{{ $backUrl }}" class="btn btn-secondary">Cancel</a>
                 </div>
             </div>
         </form>
+        @endif
     </div>
 </div>
 <style>
@@ -69,38 +89,48 @@
 
 @push('select2')
 <script>
-$(function(){
-    $('#studentSelect').select2({ placeholder:'Search by name or ID number...', allowClear:true, width:'100%' });
-    $('#subjectSelect').select2({ placeholder:'Select subject', allowClear:true, width:'100%' });
-    // teacherSelect is re-inited inside updateTeachers()
-    updateTeachers();
-});
-</script>
-@endpush
-<script>
-const subjectSelect = document.getElementById('subjectSelect');
-const teacherSelect = document.getElementById('teacherSelect');
 const savedTeacherId = '{{ old('teacher_id') }}';
 
 function updateTeachers() {
-    $('#teacherSelect').select2('destroy');
-    const opt = subjectSelect.options[subjectSelect.selectedIndex];
-    teacherSelect.innerHTML = '<option value="">Select teacher</option>';
+    if (typeof $ === 'undefined') return;
+    if ($('#teacherSelect').data('select2')) $('#teacherSelect').select2('destroy');
+    const teacherSelect = document.getElementById('teacherSelect');
+    const subjectId = $('#subjectSelect').val();
+    teacherSelect.innerHTML = '<option value="">None</option>';
+    document.getElementById('no-teachers-msg').style.display = 'none';
+
+    if (!subjectId) {
+        $('#teacherSelect').select2({ placeholder:'Select teacher', allowClear:true, width:'100%' });
+        return;
+    }
+
+    const opt = document.querySelector('#subjectSelect option[value="' + subjectId + '"]');
     if (!opt || !opt.dataset.teachers) {
         $('#teacherSelect').select2({ placeholder:'Select teacher', allowClear:true, width:'100%' });
         return;
     }
+
     const teachers = JSON.parse(opt.dataset.teachers);
-    teachers.forEach(t => {
-        const o = document.createElement('option');
-        o.value = t.id; o.textContent = t.name;
-        if (String(t.id) === savedTeacherId) o.selected = true;
-        teacherSelect.appendChild(o);
-    });
+    if (!teachers.length) {
+        document.getElementById('no-teachers-msg').style.display = 'block';
+    } else {
+        teachers.forEach(t => {
+            const o = document.createElement('option');
+            o.value = t.id;
+            o.textContent = t.name;
+            if (String(t.id) === savedTeacherId) o.selected = true;
+            teacherSelect.appendChild(o);
+        });
+    }
     $('#teacherSelect').select2({ placeholder:'Select teacher', allowClear:true, width:'100%' });
 }
 
-subjectSelect.addEventListener('change', updateTeachers);
-document.addEventListener('DOMContentLoaded', updateTeachers);
+$(function(){
+    $('#studentSelect').select2({ placeholder:'Search by name or ID number...', allowClear:true, width:'100%' });
+    $('#subjectSelect').select2({ placeholder:'Select subject', allowClear:true, width:'100%' });
+    updateTeachers();
+    $('#subjectSelect').on('select2:select select2:unselect select2:clear', updateTeachers);
+});
 </script>
+@endpush
 @endsection

@@ -1,0 +1,84 @@
+# ============================================================
+# RECAP — Laravel .gitignore
+# ============================================================
+
+# ── Laravel core ignores ────────────────────────────────────
+/vendor/
+/node_modules/
+/public/hot
+/public/storage
+/storage/*.key
+/storage/app/public/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+/storage/logs/*
+/bootstrap/cache/*
+
+# Keep directory structure
+!storage/app/public/.gitkeep
+!storage/framework/cache/.gitkeep
+!storage/framework/sessions/.gitkeep
+!storage/framework/testing/.gitkeep
+!storage/framework/views/.gitkeep
+!storage/logs/.gitkeep
+!bootstrap/cache/.gitkeep
+
+# ── Environment & secrets ───────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── XAMPP PHP runtime bundled in project ────────────────────
+# The entire php/ directory is the XAMPP PHP 8.5 installation
+# and should never be committed — use system PHP or document
+# the required version in README.md instead.
+/php/
+
+# ── Composer local install ──────────────────────────────────
+composer-setup.php
+composer.phar
+
+# ── Uploaded user files (served from public/) ───────────────
+/public/logos/*
+/public/avatars/*
+/public/uploads/*
+!public/logos/.gitkeep
+!public/avatars/.gitkeep
+!public/uploads/.gitkeep
+
+# ── Stray generated / temp files ────────────────────────────
+fix_*.ps1
+*.ps1
+name('audit-logs')
+*.log
+*.cache
+
+# ── IDE & OS files ──────────────────────────────────────────
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── PHPUnit ─────────────────────────────────────────────────
+.phpunit.result.cache
+.phpunit.cache/
+
+# ── Laravel Pint / CS Fixer ─────────────────────────────────
+.php-cs-fixer.cache
+.php_cs.cache
+
+# ── Misc build artifacts ────────────────────────────────────
+/public/build/
+/public/mix-manifest.json
+/public/css/app.css
+/public/js/app.js
+npm-debug.log
+yarn-error.log

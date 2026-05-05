@@ -7,7 +7,9 @@
         <h1 style="font-size:1.75rem;font-weight:700;">Departments</h1>
         <p style="color:var(--text-secondary);margin-top:4px;">Manage academic departments and their structure</p>
     </div>
+    @if(in_array('admin', auth()->user()->roles ?? []))
     <a href="{{ route('departments.create') }}" class="btn btn-primary">+ Add Department</a>
+    @endif
 </div>
 
 <div class="card" style="margin-bottom:20px;">
@@ -52,12 +54,14 @@
                             <td>
                                 <div style="display:flex;gap:8px;">
                                     <a href="{{ route('departments.show', $dept) }}" class="btn btn-sm btn-ghost">View</a>
+                                    @if(in_array('admin', auth()->user()->roles ?? []))
                                     <a href="{{ route('departments.edit', $dept) }}" class="btn btn-sm btn-secondary">Edit</a>
                                     <form method="POST" action="{{ route('departments.destroy', $dept) }}">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-danger"
                                             data-delete="Delete department {{ $dept->name }}?">Delete</button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

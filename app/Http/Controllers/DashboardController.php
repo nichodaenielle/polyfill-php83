@@ -150,33 +150,68 @@ class DashboardController extends Controller
 
     private function studentDashboard($tenantId, $data)
     {
-        // Match student record by email stored in data JSON
-        $studentRecord = DB::table('records')
-            ->where('tenant_id', $tenantId)
-            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.email')) = ?", [Auth::user()->email])
-            ->first();
+        $studentRecord = $data['user']->studentRecord;
+        $data['student_record'] = $studentRecord;
 
         if ($studentRecord) {
-            $total   = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $studentRecord->id)->count();
-            $present = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $studentRecord->id)->where('status', 'present')->count();
-            $absent  = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $studentRecord->id)->where('status', 'absent')->count();
-            $late    = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $studentRecord->id)->where('status', 'late')->count();
+            $recordId = $studentRecord->id;
+
+            $total   = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->count();
+            $present = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->where('status', 'present')->count();
+            $absent  = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->where('status', 'absent')->count();
+            $late    = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->where('status', 'late')->count();
 
             $data['attendance_stats'] = [
+                'total'   => $total,
                 'present' => $present,
                 'absent'  => $absent,
                 'late'    => $late,
                 'rate'    => $total > 0 ? round((($present + $late) / $total) * 100) : null,
             ];
 
+            // Per-event breakdown (latest 10)
             $data['my_attendance'] = DB::table('attendance')
                 ->where('attendance.tenant_id', $tenantId)
-                ->where('attendance.record_id', $studentRecord->id)
+                ->where('attendance.record_id', $recordId)
                 ->leftJoin('events', 'attendance.event_id', '=', 'events.id')
-                ->select('attendance.*', 'events.name as event_name', 'events.start_date')
+                ->select('attendance.id', 'attendance.status', 'attendance.time_in',
+                    'attendance.time_out', 'attendance.created_at',
+                    'events.name as event_name', 'events.start_date')
                 ->latest('attendance.created_at')
                 ->limit(10)
                 ->get();
+
+            // Monthly stats — last 6 months
+            $monthly = [];
+            for ($i = 5; $i >= 0; $i--) {
+                $month      = now()->subMonths($i);
+                $monthStart = $month->copy()->startOfMonth();
+                $monthEnd   = $month->copy()->endOfMonth();
+                $mTotal   = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)
+                    ->whereBetween('created_at', [$monthStart, $monthEnd])->count();
+                $mPresent = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)
+                    ->whereBetween('created_at', [$monthStart, $monthEnd])->whereIn('status', ['present', 'late'])->count();
+                $monthly[] = [
+                    'label' => $month->format('M'),
+                    'total' => $mTotal,
+                    'rate'  => $mTotal > 0 ? round(($mPresent / $mTotal) * 100) : null,
+                ];
+            }
+            $data['monthly_stats'] = $monthly;
+
+            // Streak — consecutive present/late days
+            $recentDays = DB::table('attendance')
+                ->where('tenant_id', $tenantId)
+                ->where('record_id', $recordId)
+                ->orderByDesc('created_at')
+                ->pluck('status')
+                ->toArray();
+            $streak = 0;
+            foreach ($recentDays as $s) {
+                if (in_array($s, ['present', 'late'])) $streak++;
+                else break;
+            }
+            $data['streak'] = $streak;
         }
 
         $data['upcoming_events'] = DB::table('events')
@@ -186,6 +221,19 @@ class DashboardController extends Controller
             ->orderBy('start_date')
             ->limit(5)
             ->get();
+
+        // Mark which upcoming events the student already has attendance for
+        if ($studentRecord && $data['upcoming_events']->isNotEmpty()) {
+            $eventIds = $data['upcoming_events']->pluck('id');
+            $markedEvents = DB::table('attendance')
+                ->where('tenant_id', $tenantId)
+                ->where('record_id', $studentRecord->id)
+                ->whereIn('event_id', $eventIds)
+                ->pluck('status', 'event_id');
+            $data['marked_events'] = $markedEvents;
+        } else {
+            $data['marked_events'] = collect();
+        }
 
         return view('dashboard.student', $data);
     }

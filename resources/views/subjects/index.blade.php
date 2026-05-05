@@ -7,7 +7,9 @@
         <h1 style="font-size:1.75rem;font-weight:700;">Subjects</h1>
         <p style="color:var(--text-secondary);margin-top:4px;">Manage subjects and teacher assignments</p>
     </div>
+    @if(in_array('admin', auth()->user()->roles ?? []))
     <a href="{{ route('subjects.create') }}" class="btn btn-primary">+ Add Subject</a>
+    @endif
 </div>
 
 <div class="card" style="margin-bottom:20px;">
@@ -53,12 +55,14 @@
                             <td>
                                 <div style="display:flex;gap:8px;">
                                     <a href="{{ route('subjects.show', $subject) }}" class="btn btn-sm btn-ghost">View</a>
+                                    @if(in_array('admin', auth()->user()->roles ?? []))
                                     <a href="{{ route('subjects.edit', $subject) }}" class="btn btn-sm btn-secondary">Edit</a>
                                     <form method="POST" action="{{ route('subjects.destroy', $subject) }}">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-danger"
                                             data-delete="Delete subject {{ $subject->name }}?">Delete</button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

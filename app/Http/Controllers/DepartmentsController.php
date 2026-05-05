@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Department;
+use App\Models\User;
 use App\Traits\LogsAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -63,7 +64,16 @@ class DepartmentsController extends Controller
     {
         $this->authorizeDepartment($department);
         $department->load(['subjects', 'teachers']);
-        return view('departments.show', compact('department'));
+        $tenantId = Auth::user()->tenant_id;
+        $availableTeachers = User::where('tenant_id', $tenantId)
+            ->whereJsonContains('roles', 'teacher')
+            ->where(function ($q) use ($department) {
+                $q->whereNull('department_id')
+                  ->orWhere('department_id', '!=', $department->id);
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        return view('departments.show', compact('department', 'availableTeachers'));
     }
 
     public function edit(Department $department)
@@ -108,6 +118,25 @@ class DepartmentsController extends Controller
         $this->logAudit('delete', 'departments', $department->id, $old, null);
 
         return redirect()->route('departments.index')->with('success', 'Department deleted.');
+    }
+
+    public function assignTeacher(Request $request, Department $department)
+    {
+        $this->authorizeDepartment($department);
+        $request->validate(['teacher_id' => 'required|exists:users,id']);
+        $tenantId = Auth::user()->tenant_id;
+        $teacher = \App\Models\User::where('tenant_id', $tenantId)->findOrFail($request->teacher_id);
+        $teacher->update(['department_id' => $department->id]);
+        return redirect()->route('departments.show', $department)->with('success', 'Teacher assigned to department.');
+    }
+
+    public function removeTeacher(Department $department, \App\Models\User $teacher)
+    {
+        $this->authorizeDepartment($department);
+        if ((int) $teacher->department_id === (int) $department->id) {
+            $teacher->update(['department_id' => null]);
+        }
+        return redirect()->route('departments.show', $department)->with('success', 'Teacher removed from department.');
     }
 
     private function authorizeDepartment(Department $department): void

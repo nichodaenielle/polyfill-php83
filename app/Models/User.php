@@ -20,12 +20,14 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'tenant_id',
+        'department_id',
         'name',
         'email',
         'password',
         'roles',
         'is_active',
         'is_superadmin',
+        'avatar_path',
     ];
 
     /**
@@ -51,7 +53,35 @@ class User extends Authenticatable
             'roles'             => 'array',
             'is_active'         => 'boolean',
             'is_superadmin'     => 'boolean',
+            'department_id'     => 'integer',
         ];
+    }
+
+    public function getStudentRecordAttribute()
+    {
+        if (!$this->tenant_id) return null;
+        return \App\Models\Record::where('tenant_id', $this->tenant_id)
+            ->where(function ($q) {
+                $q->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.email')) = ?", [$this->email])
+                  ->orWhere('qr_code', $this->email)
+                  ->orWhere('barcode', $this->email);
+            })
+            ->first();
+    }
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->avatar_path ? asset($this->avatar_path) : null;
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        $parts = explode(' ', trim($this->name));
+        return strtoupper(
+            count($parts) >= 2
+                ? substr($parts[0], 0, 1) . substr(end($parts), 0, 1)
+                : substr($parts[0], 0, 2)
+        );
     }
 
     public function tenant()

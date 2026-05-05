@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -1315,7 +1315,7 @@
                 <div class="nav-section">
                     <div class="nav-title">Main</div>
                     <a href="<?php echo e(route('dashboard')); ?>" class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active' : ''); ?>">
-                        <span class="nav-icon">🏠</span>
+                        <span class="nav-icon">&#x1F3E0;</span>
                         <span>Dashboard</span>
                     </a>
                 </div>
@@ -1325,12 +1325,12 @@
                     <div class="nav-section">
                         <div class="nav-title">Management</div>
                         <a href="<?php echo e(route('records.index')); ?>" class="nav-link <?php echo e(request()->routeIs('records*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">👥</span>
+                            <span class="nav-icon">&#x1F465;</span>
                             <span>Records</span>
                             <span class="nav-badge">Mgmt</span>
                         </a>
                         <a href="<?php echo e(route('users.index')); ?>" class="nav-link <?php echo e(request()->routeIs('users*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">🧑‍💼</span>
+                            <span class="nav-icon">&#x1F9D1;&#x200D;&#x1F4BC;</span>
                             <span>Users</span>
                         </a>
                         <a href="<?php echo e(route('invite.create')); ?>" class="nav-link <?php echo e(request()->routeIs('invite*') ? 'active' : ''); ?>">
@@ -1338,36 +1338,44 @@
                             <span>Invite User</span>
                         </a>
                         <a href="<?php echo e(route('events.index')); ?>" class="nav-link <?php echo e(request()->routeIs('events*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>Events</span>
                         </a>
                         <a href="<?php echo e(route('attendance.index')); ?>" class="nav-link <?php echo e(request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : ''); ?>">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Attendance</span>
                         </a>
                         <a href="<?php echo e(route('reports.index')); ?>" class="nav-link <?php echo e(request()->routeIs('reports*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>Reports</span>
                         </a>
                         <a href="<?php echo e(route('audit-logs')); ?>" class="nav-link <?php echo e(request()->routeIs('audit-logs') ? 'active' : ''); ?>">
-                            <span class="nav-icon">🔍</span>
+                            <span class="nav-icon">&#x1F50D;</span>
                             <span>Audit Logs</span>
                         </a>
-                        <a href="<?php echo e(route('departments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('departments*') || request()->routeIs('subjects*') || request()->routeIs('enrollments*') ? 'active' : ''); ?>">
+                        <a href="<?php echo e(route('departments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('departments*') ? 'active' : ''); ?>">
                             <span class="nav-icon">&#x1F3EB;</span>
                             <span>Departments</span>
+                        </a>
+                        <a href="<?php echo e(route('subjects.index')); ?>" class="nav-link <?php echo e(request()->routeIs('subjects*') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x1F4D6;</span>
+                            <span>Subjects</span>
+                        </a>
+                        <a href="<?php echo e(route('enrollments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('enrollments*') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x1F393;</span>
+                            <span>Enrollments</span>
                         </a>
                     </div>
 
                     <div class="nav-section">
                         <div class="nav-title">System</div>
                         <a href="<?php echo e(route('scanner')); ?>" class="nav-link <?php echo e(request()->routeIs('scanner*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📷</span>
+                            <span class="nav-icon">&#x1F4F7;</span>
                             <span>Scanner</span>
                             <span class="nav-badge">New</span>
                         </a>
                         <a href="<?php echo e(route('admin.configuration')); ?>" class="nav-link <?php echo e(request()->routeIs('admin.configuration*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">⚙️</span>
+                            <span class="nav-icon">&#x2699;&#xFE0F;</span>
                             <span>Configuration</span>
                             <span class="nav-badge">Admin</span>
                         </a>
@@ -1379,20 +1387,32 @@
                     <div class="nav-section">
                         <div class="nav-title">Teaching</div>
                         <a href="<?php echo e(route('records.index')); ?>" class="nav-link <?php echo e(request()->routeIs('records*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">👥</span>
+                            <span class="nav-icon">&#x1F465;</span>
                             <span>Students</span>
                         </a>
                         <a href="<?php echo e(route('events.index')); ?>" class="nav-link <?php echo e(request()->routeIs('events*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>My Classes</span>
                         </a>
                         <a href="<?php echo e(route('attendance.index')); ?>" class="nav-link <?php echo e(request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : ''); ?>">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Attendance</span>
                         </a>
                         <a href="<?php echo e(route('reports.index')); ?>" class="nav-link <?php echo e(request()->routeIs('reports*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>Reports</span>
+                        </a>
+                        <a href="<?php echo e(route('departments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('departments*') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x1F3EB;</span>
+                            <span>Departments</span>
+                        </a>
+                        <a href="<?php echo e(route('subjects.index')); ?>" class="nav-link <?php echo e(request()->routeIs('subjects*') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x1F4D6;</span>
+                            <span>Subjects</span>
+                        </a>
+                        <a href="<?php echo e(route('enrollments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('enrollments*') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x1F393;</span>
+                            <span>Enrollments</span>
                         </a>
                     </div>
 
@@ -1402,8 +1422,12 @@
                             <span class="nav-icon">&#x2713;</span>
                             <span>Mark Attendance</span>
                         </a>
+                        <a href="<?php echo e(route('events.create')); ?>" class="nav-link <?php echo e(request()->routeIs('events.create') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x2795;</span>
+                            <span>Schedule Class</span>
+                        </a>
                         <a href="<?php echo e(route('scanner')); ?>" class="nav-link <?php echo e(request()->routeIs('scanner*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📷</span>
+                            <span class="nav-icon">&#x1F4F7;</span>
                             <span>Scanner</span>
                             <span class="nav-badge">Quick</span>
                         </a>
@@ -1415,36 +1439,44 @@
                     <div class="nav-section">
                         <div class="nav-title">Management</div>
                         <a href="<?php echo e(route('records.index')); ?>" class="nav-link <?php echo e(request()->routeIs('records*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">👥</span>
+                            <span class="nav-icon">&#x1F465;</span>
                             <span>Records</span>
                             <span class="nav-badge">Mgmt</span>
                         </a>
                         <a href="<?php echo e(route('events.index')); ?>" class="nav-link <?php echo e(request()->routeIs('events*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>Events</span>
                         </a>
                         <a href="<?php echo e(route('attendance.index')); ?>" class="nav-link <?php echo e(request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : ''); ?>">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Attendance</span>
                         </a>
                         <a href="<?php echo e(route('reports.index')); ?>" class="nav-link <?php echo e(request()->routeIs('reports*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>Reports</span>
                         </a>
                         <a href="<?php echo e(route('audit-logs')); ?>" class="nav-link <?php echo e(request()->routeIs('audit-logs') ? 'active' : ''); ?>">
-                            <span class="nav-icon">🔍</span>
+                            <span class="nav-icon">&#x1F50D;</span>
                             <span>Audit Logs</span>
                         </a>
-                        <a href="<?php echo e(route('departments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('departments*') || request()->routeIs('subjects*') || request()->routeIs('enrollments*') ? 'active' : ''); ?>">
+                        <a href="<?php echo e(route('departments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('departments*') ? 'active' : ''); ?>">
                             <span class="nav-icon">&#x1F3EB;</span>
                             <span>Departments</span>
+                        </a>
+                        <a href="<?php echo e(route('subjects.index')); ?>" class="nav-link <?php echo e(request()->routeIs('subjects*') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x1F4D6;</span>
+                            <span>Subjects</span>
+                        </a>
+                        <a href="<?php echo e(route('enrollments.index')); ?>" class="nav-link <?php echo e(request()->routeIs('enrollments*') ? 'active' : ''); ?>">
+                            <span class="nav-icon">&#x1F393;</span>
+                            <span>Enrollments</span>
                         </a>
                     </div>
 
                     <div class="nav-section">
                         <div class="nav-title">System</div>
                         <a href="<?php echo e(route('scanner')); ?>" class="nav-link <?php echo e(request()->routeIs('scanner*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📷</span>
+                            <span class="nav-icon">&#x1F4F7;</span>
                             <span>Scanner</span>
                             <span class="nav-badge">New</span>
                         </a>
@@ -1456,15 +1488,15 @@
                     <div class="nav-section">
                         <div class="nav-title">Student</div>
                         <a href="<?php echo e(route('events.index')); ?>" class="nav-link <?php echo e(request()->routeIs('events*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>My Events</span>
                         </a>
                         <a href="<?php echo e(route('attendance.index')); ?>" class="nav-link <?php echo e(request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>My Attendance</span>
                         </a>
                         <a href="<?php echo e(route('reports.index')); ?>" class="nav-link <?php echo e(request()->routeIs('reports*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">📄</span>
+                            <span class="nav-icon">&#x1F4C4;</span>
                             <span>Reports</span>
                         </a>
                     </div>
@@ -1475,11 +1507,11 @@
                     <div class="nav-section">
                         <div class="nav-title">Quick Actions</div>
                         <a href="<?php echo e(route('attendance.create')); ?>" class="nav-link <?php echo e(request()->routeIs('attendance.create') ? 'active' : ''); ?>">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Quick Attendance</span>
                         </a>
                         <a href="<?php echo e(route('events.create')); ?>" class="nav-link <?php echo e(request()->routeIs('events.create') ? 'active' : ''); ?>">
-                            <span class="nav-icon">➕</span>
+                            <span class="nav-icon">&#x2795;</span>
                             <span>Create Event</span>
                         </a>
                     </div>
@@ -1490,16 +1522,17 @@
                     <div class="nav-section">
                         <div class="nav-title">Superadmin</div>
                         <a href="<?php echo e(route('superadmin.dashboard')); ?>" class="nav-link <?php echo e(request()->routeIs('superadmin.dashboard') ? 'active' : ''); ?>">
-                            <span class="nav-icon">🏠</span>
+                            <span class="nav-icon">&#x1F3E0;</span>
                             <span>SA Dashboard</span>
                         </a>
                         <a href="<?php echo e(route('superadmin.tenants.index')); ?>" class="nav-link <?php echo e(request()->routeIs('superadmin.tenants*') ? 'active' : ''); ?>">
-                            <span class="nav-icon">🏢</span>
+                            <span class="nav-icon">&#x1F3E2;</span>
                             <span>Tenants</span>
                         </a>
                     </div>
                 <?php endif; ?>
             </nav>
+
         </aside>
 
         <!-- Main Content -->
@@ -1518,7 +1551,26 @@
                 </div>
                 <div class="header-right">
                     <div class="user-menu">
-                        <div class="user-avatar"><?php echo e(substr(auth()->user()->name, 0, 1)); ?></div>
+                        <?php if (isset($component)) { $__componentOriginal7cfd8f8baef738949d4b6a5e8528bcb4 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal7cfd8f8baef738949d4b6a5e8528bcb4 = $attributes; } ?>
+<?php $component = App\View\Components\Avatar::resolve(['user' => auth()->user(),'size' => 36] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('avatar'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\App\View\Components\Avatar::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes([]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal7cfd8f8baef738949d4b6a5e8528bcb4)): ?>
+<?php $attributes = $__attributesOriginal7cfd8f8baef738949d4b6a5e8528bcb4; ?>
+<?php unset($__attributesOriginal7cfd8f8baef738949d4b6a5e8528bcb4); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal7cfd8f8baef738949d4b6a5e8528bcb4)): ?>
+<?php $component = $__componentOriginal7cfd8f8baef738949d4b6a5e8528bcb4; ?>
+<?php unset($__componentOriginal7cfd8f8baef738949d4b6a5e8528bcb4); ?>
+<?php endif; ?>
                         <div class="user-info">
                             <div class="user-name"><?php echo e(auth()->user()->name); ?></div>
                             <div class="user-role"><?php echo e(ucfirst(implode(', ', auth()->user()->roles ?? []))); ?></div>
@@ -1676,10 +1728,10 @@
                 toast.className = `toast ${type}`;
                 
                 const icons = {
-                    success: '✓',
-                    error: '✕',
-                    warning: '⚠',
-                    info: 'ℹ'
+                    success: '&#x2713;',
+                    error: '&#x2715;',
+                    warning: '&#x26A0;',
+                    info: '&#x2139;'
                 };
                 
                 toast.innerHTML = `

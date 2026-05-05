@@ -193,6 +193,12 @@ class SuperadminController extends Controller
             return redirect()->back()->with('error', 'Cannot delete a tenant that has users. Deactivate it instead.');
         }
 
+        $avatarDir = public_path('avatars/' . $tenant->id);
+        if (is_dir($avatarDir)) {
+            array_map('unlink', glob($avatarDir . '/*.*'));
+            rmdir($avatarDir);
+        }
+
         $tenant->delete();
 
         return redirect()->route('superadmin.tenants.index')->with('success', 'Tenant deleted.');

@@ -20,6 +20,18 @@ class AttendanceController extends Controller
         $query = Attendance::with(['record', 'event'])
             ->where('tenant_id', $tenantId);
 
+        // Students only see their own attendance
+        $userRoles = Auth::user()->roles ?? [];
+        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'teacher'], $userRoles);
+        if ($isStudentOnly) {
+            $studentRecord = Auth::user()->studentRecord;
+            if ($studentRecord) {
+                $query->where('record_id', $studentRecord->id);
+            } else {
+                $query->whereRaw('1=0');
+            }
+        }
+
         if ($request->filled('event_id')) {
             $query->where('event_id', $request->event_id);
         }
@@ -36,7 +48,7 @@ class AttendanceController extends Controller
 
         $events = Event::where('tenant_id', $tenantId)->orderByDesc('start_date')->get(['id', 'name']);
 
-        return view('attendance.index', compact('attendances', 'events', 'perPage'));
+        return view('attendance.index', compact('attendances', 'events', 'perPage', 'isStudentOnly'));
     }
 
     public function create()

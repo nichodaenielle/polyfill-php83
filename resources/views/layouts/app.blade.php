@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -1314,7 +1314,7 @@
                 <div class="nav-section">
                     <div class="nav-title">Main</div>
                     <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                        <span class="nav-icon">🏠</span>
+                        <span class="nav-icon">&#x1F3E0;</span>
                         <span>Dashboard</span>
                     </a>
                 </div>
@@ -1324,12 +1324,12 @@
                     <div class="nav-section">
                         <div class="nav-title">Management</div>
                         <a href="{{ route('records.index') }}" class="nav-link {{ request()->routeIs('records*') ? 'active' : '' }}">
-                            <span class="nav-icon">👥</span>
+                            <span class="nav-icon">&#x1F465;</span>
                             <span>Records</span>
                             <span class="nav-badge">Mgmt</span>
                         </a>
                         <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users*') ? 'active' : '' }}">
-                            <span class="nav-icon">🧑‍💼</span>
+                            <span class="nav-icon">&#x1F9D1;&#x200D;&#x1F4BC;</span>
                             <span>Users</span>
                         </a>
                         <a href="{{ route('invite.create') }}" class="nav-link {{ request()->routeIs('invite*') ? 'active' : '' }}">
@@ -1337,36 +1337,44 @@
                             <span>Invite User</span>
                         </a>
                         <a href="{{ route('events.index') }}" class="nav-link {{ request()->routeIs('events*') ? 'active' : '' }}">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>Events</span>
                         </a>
                         <a href="{{ route('attendance.index') }}" class="nav-link {{ request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : '' }}">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Attendance</span>
                         </a>
                         <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>Reports</span>
                         </a>
                         <a href="{{ route('audit-logs') }}" class="nav-link {{ request()->routeIs('audit-logs') ? 'active' : '' }}">
-                            <span class="nav-icon">🔍</span>
+                            <span class="nav-icon">&#x1F50D;</span>
                             <span>Audit Logs</span>
                         </a>
-                        <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments*') || request()->routeIs('subjects*') || request()->routeIs('enrollments*') ? 'active' : '' }}">
+                        <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments*') ? 'active' : '' }}">
                             <span class="nav-icon">&#x1F3EB;</span>
                             <span>Departments</span>
+                        </a>
+                        <a href="{{ route('subjects.index') }}" class="nav-link {{ request()->routeIs('subjects*') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x1F4D6;</span>
+                            <span>Subjects</span>
+                        </a>
+                        <a href="{{ route('enrollments.index') }}" class="nav-link {{ request()->routeIs('enrollments*') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x1F393;</span>
+                            <span>Enrollments</span>
                         </a>
                     </div>
 
                     <div class="nav-section">
                         <div class="nav-title">System</div>
                         <a href="{{ route('scanner') }}" class="nav-link {{ request()->routeIs('scanner*') ? 'active' : '' }}">
-                            <span class="nav-icon">📷</span>
+                            <span class="nav-icon">&#x1F4F7;</span>
                             <span>Scanner</span>
                             <span class="nav-badge">New</span>
                         </a>
                         <a href="{{ route('admin.configuration') }}" class="nav-link {{ request()->routeIs('admin.configuration*') ? 'active' : '' }}">
-                            <span class="nav-icon">⚙️</span>
+                            <span class="nav-icon">&#x2699;&#xFE0F;</span>
                             <span>Configuration</span>
                             <span class="nav-badge">Admin</span>
                         </a>
@@ -1378,20 +1386,32 @@
                     <div class="nav-section">
                         <div class="nav-title">Teaching</div>
                         <a href="{{ route('records.index') }}" class="nav-link {{ request()->routeIs('records*') ? 'active' : '' }}">
-                            <span class="nav-icon">👥</span>
+                            <span class="nav-icon">&#x1F465;</span>
                             <span>Students</span>
                         </a>
                         <a href="{{ route('events.index') }}" class="nav-link {{ request()->routeIs('events*') ? 'active' : '' }}">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>My Classes</span>
                         </a>
                         <a href="{{ route('attendance.index') }}" class="nav-link {{ request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : '' }}">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Attendance</span>
                         </a>
                         <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>Reports</span>
+                        </a>
+                        <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments*') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x1F3EB;</span>
+                            <span>Departments</span>
+                        </a>
+                        <a href="{{ route('subjects.index') }}" class="nav-link {{ request()->routeIs('subjects*') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x1F4D6;</span>
+                            <span>Subjects</span>
+                        </a>
+                        <a href="{{ route('enrollments.index') }}" class="nav-link {{ request()->routeIs('enrollments*') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x1F393;</span>
+                            <span>Enrollments</span>
                         </a>
                     </div>
 
@@ -1401,8 +1421,12 @@
                             <span class="nav-icon">&#x2713;</span>
                             <span>Mark Attendance</span>
                         </a>
+                        <a href="{{ route('events.create') }}" class="nav-link {{ request()->routeIs('events.create') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x2795;</span>
+                            <span>Schedule Class</span>
+                        </a>
                         <a href="{{ route('scanner') }}" class="nav-link {{ request()->routeIs('scanner*') ? 'active' : '' }}">
-                            <span class="nav-icon">📷</span>
+                            <span class="nav-icon">&#x1F4F7;</span>
                             <span>Scanner</span>
                             <span class="nav-badge">Quick</span>
                         </a>
@@ -1414,36 +1438,44 @@
                     <div class="nav-section">
                         <div class="nav-title">Management</div>
                         <a href="{{ route('records.index') }}" class="nav-link {{ request()->routeIs('records*') ? 'active' : '' }}">
-                            <span class="nav-icon">👥</span>
+                            <span class="nav-icon">&#x1F465;</span>
                             <span>Records</span>
                             <span class="nav-badge">Mgmt</span>
                         </a>
                         <a href="{{ route('events.index') }}" class="nav-link {{ request()->routeIs('events*') ? 'active' : '' }}">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>Events</span>
                         </a>
                         <a href="{{ route('attendance.index') }}" class="nav-link {{ request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : '' }}">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Attendance</span>
                         </a>
                         <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>Reports</span>
                         </a>
                         <a href="{{ route('audit-logs') }}" class="nav-link {{ request()->routeIs('audit-logs') ? 'active' : '' }}">
-                            <span class="nav-icon">🔍</span>
+                            <span class="nav-icon">&#x1F50D;</span>
                             <span>Audit Logs</span>
                         </a>
-                        <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments*') || request()->routeIs('subjects*') || request()->routeIs('enrollments*') ? 'active' : '' }}">
+                        <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments*') ? 'active' : '' }}">
                             <span class="nav-icon">&#x1F3EB;</span>
                             <span>Departments</span>
+                        </a>
+                        <a href="{{ route('subjects.index') }}" class="nav-link {{ request()->routeIs('subjects*') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x1F4D6;</span>
+                            <span>Subjects</span>
+                        </a>
+                        <a href="{{ route('enrollments.index') }}" class="nav-link {{ request()->routeIs('enrollments*') ? 'active' : '' }}">
+                            <span class="nav-icon">&#x1F393;</span>
+                            <span>Enrollments</span>
                         </a>
                     </div>
 
                     <div class="nav-section">
                         <div class="nav-title">System</div>
                         <a href="{{ route('scanner') }}" class="nav-link {{ request()->routeIs('scanner*') ? 'active' : '' }}">
-                            <span class="nav-icon">📷</span>
+                            <span class="nav-icon">&#x1F4F7;</span>
                             <span>Scanner</span>
                             <span class="nav-badge">New</span>
                         </a>
@@ -1455,15 +1487,15 @@
                     <div class="nav-section">
                         <div class="nav-title">Student</div>
                         <a href="{{ route('events.index') }}" class="nav-link {{ request()->routeIs('events*') ? 'active' : '' }}">
-                            <span class="nav-icon">📅</span>
+                            <span class="nav-icon">&#x1F4C5;</span>
                             <span>My Events</span>
                         </a>
                         <a href="{{ route('attendance.index') }}" class="nav-link {{ request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : '' }}">
-                            <span class="nav-icon">📊</span>
+                            <span class="nav-icon">&#x1F4CA;</span>
                             <span>My Attendance</span>
                         </a>
                         <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
-                            <span class="nav-icon">📄</span>
+                            <span class="nav-icon">&#x1F4C4;</span>
                             <span>Reports</span>
                         </a>
                     </div>
@@ -1474,11 +1506,11 @@
                     <div class="nav-section">
                         <div class="nav-title">Quick Actions</div>
                         <a href="{{ route('attendance.create') }}" class="nav-link {{ request()->routeIs('attendance.create') ? 'active' : '' }}">
-                            <span class="nav-icon">✓</span>
+                            <span class="nav-icon">&#x2713;</span>
                             <span>Quick Attendance</span>
                         </a>
                         <a href="{{ route('events.create') }}" class="nav-link {{ request()->routeIs('events.create') ? 'active' : '' }}">
-                            <span class="nav-icon">➕</span>
+                            <span class="nav-icon">&#x2795;</span>
                             <span>Create Event</span>
                         </a>
                     </div>
@@ -1489,16 +1521,17 @@
                     <div class="nav-section">
                         <div class="nav-title">Superadmin</div>
                         <a href="{{ route('superadmin.dashboard') }}" class="nav-link {{ request()->routeIs('superadmin.dashboard') ? 'active' : '' }}">
-                            <span class="nav-icon">🏠</span>
+                            <span class="nav-icon">&#x1F3E0;</span>
                             <span>SA Dashboard</span>
                         </a>
                         <a href="{{ route('superadmin.tenants.index') }}" class="nav-link {{ request()->routeIs('superadmin.tenants*') ? 'active' : '' }}">
-                            <span class="nav-icon">🏢</span>
+                            <span class="nav-icon">&#x1F3E2;</span>
                             <span>Tenants</span>
                         </a>
                     </div>
                 @endif
             </nav>
+
         </aside>
 
         <!-- Main Content -->
@@ -1517,7 +1550,7 @@
                 </div>
                 <div class="header-right">
                     <div class="user-menu">
-                        <div class="user-avatar">{{ substr(auth()->user()->name, 0, 1) }}</div>
+                        <x-avatar :user="auth()->user()" :size="36" />
                         <div class="user-info">
                             <div class="user-name">{{ auth()->user()->name }}</div>
                             <div class="user-role">{{ ucfirst(implode(', ', auth()->user()->roles ?? [])) }}</div>
@@ -1675,10 +1708,10 @@
                 toast.className = `toast ${type}`;
                 
                 const icons = {
-                    success: '✓',
-                    error: '✕',
-                    warning: '⚠',
-                    info: 'ℹ'
+                    success: '&#x2713;',
+                    error: '&#x2715;',
+                    warning: '&#x26A0;',
+                    info: '&#x2139;'
                 };
                 
                 toast.innerHTML = `

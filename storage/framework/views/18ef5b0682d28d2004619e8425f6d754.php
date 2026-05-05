@@ -97,6 +97,9 @@
         <div class="footer">
             &copy; <?php echo e(date('Y')); ?> <?php echo e(config('branding.app_name')); ?>
 
+            &nbsp;·&nbsp; <a href="<?php echo e(route('about')); ?>">About</a>
+            &nbsp;·&nbsp; <a href="<?php echo e(route('terms')); ?>">Terms</a>
+            &nbsp;·&nbsp; <a href="<?php echo e(route('privacy')); ?>">Privacy</a>
             <?php if(config('branding.support_url')): ?>
                 &nbsp;·&nbsp; <a href="<?php echo e(config('branding.support_url')); ?>">Support</a>
             <?php endif; ?>

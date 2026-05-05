@@ -20,7 +20,7 @@ class EnrollmentController extends Controller
         $tenantId = Auth::user()->tenant_id;
         $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
 
-        $query = StudentSubjectAssignment::with(['studentRecord', 'subject.department', 'teacher'])
+        $query = StudentSubjectAssignment::with(['studentRecord', 'subject.department', 'subject.teachers', 'teacher'])
             ->whereHas('subject', fn($q) => $q->where('tenant_id', $tenantId));
 
         if ($request->filled('subject_id')) {
@@ -58,12 +58,12 @@ class EnrollmentController extends Controller
         $request->validate([
             'subject_id'        => 'required|exists:subjects,id',
             'student_record_id' => 'required|exists:records,id',
-            'teacher_id'        => 'required|exists:users,id',
+            'teacher_id'        => 'nullable|exists:users,id',
             'status'            => 'required|in:enrolled,completed,dropped',
         ]);
 
         // Verify subject belongs to tenant
-        $subject = Subject::where('tenant_id', $tenantId)->findOrFail($request->subject_id);
+        $subject = Subject::with('teachers')->where('tenant_id', $tenantId)->findOrFail($request->subject_id);
 
         $existing = StudentSubjectAssignment::where('student_record_id', $request->student_record_id)
             ->where('subject_id', $request->subject_id)
@@ -73,10 +73,19 @@ class EnrollmentController extends Controller
             return redirect()->back()->withErrors(['student_record_id' => 'This student is already enrolled in this subject.'])->withInput();
         }
 
+        // If no teacher selected but subject has exactly one teacher, auto-assign
+        $teacherId = $request->teacher_id;
+        if (!$teacherId) {
+            $subjectTeachers = $subject->teachers;
+            if ($subjectTeachers->count() === 1) {
+                $teacherId = $subjectTeachers->first()->id;
+            }
+        }
+
         $enrollment = StudentSubjectAssignment::create([
             'student_record_id' => $request->student_record_id,
             'subject_id'        => $request->subject_id,
-            'teacher_id'        => $request->teacher_id,
+            'teacher_id'        => $teacherId,
             'status'            => $request->status,
         ]);
 
@@ -87,20 +96,21 @@ class EnrollmentController extends Controller
 
     public function update(Request $request, StudentSubjectAssignment $enrollment)
     {
-        // Verify tenant ownership via subject
-        if ($enrollment->subject->tenant_id !== Auth::user()->tenant_id) {
-            abort(403);
-        }
+        if ($enrollment->subject->tenant_id !== Auth::user()->tenant_id) abort(403);
 
         $request->validate([
-            'status' => 'required|in:enrolled,completed,dropped',
+            'status'     => 'sometimes|required|in:enrolled,completed,dropped',
+            'teacher_id' => 'sometimes|nullable|exists:users,id',
         ]);
 
         $old = $enrollment->toArray();
-        $enrollment->update(['status' => $request->status]);
+        $data = [];
+        if ($request->has('status'))     $data['status']     = $request->status;
+        if ($request->has('teacher_id')) $data['teacher_id'] = $request->teacher_id ?: null;
+        $enrollment->update($data);
         $this->logAudit('update', 'student_subject_assignments', $enrollment->id, $old, $enrollment->toArray());
 
-        return redirect()->back()->with('success', 'Enrollment status updated.');
+        return redirect()->back()->with('success', 'Enrollment updated.');
     }
 
     public function destroy(StudentSubjectAssignment $enrollment)
@@ -123,5 +133,23 @@ class EnrollmentController extends Controller
             abort(403);
         }
         return response()->json($subject->teachers()->get(['users.id', 'users.name']));
+    }
+
+    // JSON endpoint — get enrolled student records for a subject (for event expected attendees)
+    public function enrolledRecordsForSubject(Subject $subject)
+    {
+        if ($subject->tenant_id !== Auth::user()->tenant_id) abort(403);
+
+        $records = StudentSubjectAssignment::with('studentRecord:id,name,qr_code')
+            ->where('subject_id', $subject->id)
+            ->where('status', 'enrolled')
+            ->get()
+            ->map(fn($a) => [
+                'id'      => $a->studentRecord->id,
+                'name'    => $a->studentRecord->name,
+                'qr_code' => $a->studentRecord->qr_code,
+            ]);
+
+        return response()->json($records);
     }
 }

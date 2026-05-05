@@ -82,6 +82,72 @@
                           style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;resize:vertical;">{{ old('description', $event->description) }}</textarea>
             </div>
 
+            {{-- Academic Hierarchy --}}
+            @if(isset($departments) && $departments->count() > 0)
+            <div style="border:1px solid var(--border);border-radius:8px;padding:16px;">
+                <div style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);margin-bottom:12px;">Academic Hierarchy (Optional)</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        <label class="form-label">Department</label>
+                        <select name="department_id" id="dept_select">
+                            <option value="">None</option>
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept->id }}" {{ old('department_id', $event->department_id) == $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        <label class="form-label">Subject</label>
+                        <select name="subject_id" id="subject_select">
+                            <option value="">None</option>
+                            @foreach($subjects as $subject)
+                                <option value="{{ $subject->id }}" {{ old('subject_id', $event->subject_id) == $subject->id ? 'selected' : '' }}>{{ $subject->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        <label class="form-label">Teacher</label>
+                        @if(isset($isTeacher) && $isTeacher)
+                            <input type="hidden" name="teacher_id" value="{{ auth()->id() }}">
+                            <input type="text" value="{{ auth()->user()->name }}" disabled style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;background:var(--background);color:var(--text-muted);">
+                        @else
+                            <select name="teacher_id" id="teacher_select">
+                                <option value="">None</option>
+                                @foreach($teachers as $teacher)
+                                    <option value="{{ $teacher->id }}" {{ old('teacher_id', $event->teacher_id) == $teacher->id ? 'selected' : '' }}>{{ $teacher->name }}</option>
+                                @endforeach
+                            </select>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Expected Attendees from Subject -->
+                <div id="expected-attendees-section" style="{{ $event->subject_id ? '' : 'display:none;' }}margin-top:12px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                        <label class="form-label" style="margin:0;">Expected Attendees</label>
+                        <button type="button" id="load-enrolled-btn" class="btn btn-sm btn-secondary">Load enrolled students</button>
+                    </div>
+                    <div id="enrolled-list" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;{{ !empty($event->expected_attendees) ? '' : 'display:none;' }}">
+                        @if(!empty($event->expected_attendees))
+                            @foreach(\App\Models\Record::whereIn('id', $event->expected_attendees)->get(['id','name','qr_code']) as $r)
+                                <div style="padding:4px 0;font-size:0.8rem;border-bottom:1px solid var(--border);">{{ $r->name }} <span style="color:var(--text-muted);">( {{ $r->qr_code ?? '—' }} )</span></div>
+                            @endforeach
+                        @endif
+                    </div>
+                    <div id="enrolled-count" style="font-size:0.75rem;color:var(--text-secondary);margin-top:4px;">
+                        @if(!empty($event->expected_attendees))
+                            {{ count($event->expected_attendees) }} student(s) currently set as expected attendees.
+                        @endif
+                    </div>
+                    <div id="expected-attendees-inputs">
+                        @foreach($event->expected_attendees ?? [] as $eid)
+                            <input type="hidden" name="expected_attendees[]" value="{{ $eid }}">
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+            @endif
+
             <div style="display:flex;gap:12px;padding-top:8px;border-top:1px solid var(--border);">
                 <button type="submit" class="btn btn-primary">Update Event</button>
                 <a href="{{ route('events.show', $event->id) }}" class="btn btn-secondary">Cancel</a>
@@ -94,14 +160,59 @@
 @push('select2')
 <script>
 $(function(){
-    // Only init if the selects exist (hierarchy fields may not be rendered)
-    if ($('[name=teacher_id]').length) {
-        $('[name=teacher_id]').attr('id','teacher_select_edit');
-        $('#teacher_select_edit').select2({ placeholder:'None', allowClear:true, width:'100%' });
-    }
-    if ($('[name=subject_id]').length) {
-        $('[name=subject_id]').attr('id','subject_select_edit');
-        $('#subject_select_edit').select2({ placeholder:'None', allowClear:true, width:'100%' });
+    $('#dept_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
+    $('#subject_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
+    @if(!isset($isTeacher) || !$isTeacher)
+    if ($('#teacher_select').length) $('#teacher_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
+    @endif
+
+    $('#subject_select').on('change', function() {
+        const subjectId = $(this).val();
+        if (subjectId) {
+            $('#expected-attendees-section').show();
+        } else {
+            $('#expected-attendees-section').hide();
+            clearEnrolled();
+        }
+    });
+
+    $('#load-enrolled-btn').on('click', function() {
+        const subjectId = $('#subject_select').val();
+        if (!subjectId) return;
+
+        $(this).text('Loading...').prop('disabled', true);
+
+        $.get('/subjects/' + subjectId + '/enrolled-records', function(data) {
+            $('#enrolled-list').empty().show();
+            $('#expected-attendees-inputs').empty();
+
+            if (!data.length) {
+                $('#enrolled-list').html('<p style="color:var(--text-muted);font-size:0.8rem;padding:4px;">No enrolled students found.</p>');
+                $('#enrolled-count').text('0 students');
+            } else {
+                data.forEach(function(r) {
+                    $('#enrolled-list').append(
+                        '<div style="padding:4px 0;font-size:0.8rem;border-bottom:1px solid var(--border);">' +
+                        r.name + ' <span style="color:var(--text-muted);">(' + (r.qr_code || '—') + ')</span></div>'
+                    );
+                    $('#expected-attendees-inputs').append(
+                        '<input type="hidden" name="expected_attendees[]" value="' + r.id + '">'
+                    );
+                });
+                $('#enrolled-count').text(data.length + ' student(s) will be set as expected attendees.');
+            }
+
+            $('#load-enrolled-btn').text('Reload').prop('disabled', false);
+        }).fail(function() {
+            $('#enrolled-count').text('Failed to load. Try again.');
+            $('#load-enrolled-btn').text('Load enrolled students').prop('disabled', false);
+        });
+    });
+
+    function clearEnrolled() {
+        $('#enrolled-list').empty().hide();
+        $('#expected-attendees-inputs').empty();
+        $('#enrolled-count').text('');
     }
 });
 </script>

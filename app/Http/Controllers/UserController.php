@@ -90,6 +90,7 @@ class UserController extends Controller
             'roles'    => 'required|array|min:1',
             'roles.*'  => 'in:' . implode(',', self::ASSIGNABLE_ROLES),
             'is_active' => 'boolean',
+            'avatar'   => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
         ]);
 
         $old = ['name' => $user->name, 'email' => $user->email, 'roles' => $user->roles, 'is_active' => $user->is_active];
@@ -100,6 +101,19 @@ class UserController extends Controller
             'roles'     => $request->roles,
             'is_active' => $request->boolean('is_active'),
         ];
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar_path && file_exists(public_path($user->avatar_path))) {
+                unlink(public_path($user->avatar_path));
+            }
+            $dir = $user->tenant_id ? 'avatars/' . $user->tenant_id : 'avatars/superadmin';
+            if (!is_dir(public_path($dir))) {
+                mkdir(public_path($dir), 0755, true);
+            }
+            $ext  = $request->file('avatar')->getClientOriginalExtension();
+            $request->file('avatar')->move(public_path($dir), $user->id . '.' . $ext);
+            $data['avatar_path'] = $dir . '/' . $user->id . '.' . $ext;
+        }
 
         if ($request->filled('password')) {
             $data['password'] = $request->password;
@@ -123,6 +137,11 @@ class UserController extends Controller
 
         $old = ['name' => $user->name, 'email' => $user->email];
         $userId = $user->id;
+
+        if ($user->avatar_path && file_exists(public_path($user->avatar_path))) {
+            unlink(public_path($user->avatar_path));
+        }
+
         $user->delete();
 
         $this->logAudit('delete', 'users', $userId, $old, null);

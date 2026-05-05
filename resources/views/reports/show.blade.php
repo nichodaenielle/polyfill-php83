@@ -44,12 +44,14 @@
 
         <div style="display:flex;gap:12px;padding-top:20px;border-top:1px solid var(--border);">
             <a href="{{ route('reports.export', $report->id) }}" class="btn btn-success">⬇ Export CSV</a>
+            @if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []))
             <form method="POST" action="{{ route('reports.destroy', $report->id) }}" style="display:inline;"
                   data-confirm="Are you sure you want to delete this report?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger">Delete</button>
             </form>
+            @endif
         </div>
     </div>
 

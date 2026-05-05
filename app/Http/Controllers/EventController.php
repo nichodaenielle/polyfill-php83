@@ -45,8 +45,9 @@ class EventController extends Controller
         $tenantId    = Auth::user()->tenant_id;
         $departments = \App\Models\Department::where('tenant_id', $tenantId)->orderBy('name')->get(['id','name']);
         $teachers    = \App\Models\User::where('tenant_id', $tenantId)->whereJsonContains('roles','teacher')->orderBy('name')->get(['id','name']);
+        $isTeacher   = in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? []);
 
-        return view('events.create', compact('defaultMode', 'departments', 'teachers'));
+        return view('events.create', compact('defaultMode', 'departments', 'teachers', 'isTeacher'));
     }
 
     public function store(Request $request)
@@ -62,47 +63,77 @@ class EventController extends Controller
             'department_id'   => 'nullable|exists:departments,id',
             'subject_id'      => 'nullable|exists:subjects,id',
             'teacher_id'      => 'nullable|exists:users,id',
+            'expected_attendees'   => 'nullable|array',
+            'expected_attendees.*' => 'integer|exists:records,id',
         ]);
 
+        // Tenant-scope expected_attendees to prevent cross-tenant injection
+        $tenantId = Auth::user()->tenant_id;
+        $expectedAttendees = [];
+        if ($request->filled('expected_attendees')) {
+            $expectedAttendees = \App\Models\Record::where('tenant_id', $tenantId)
+                ->whereIn('id', $request->expected_attendees)
+                ->pluck('id')->toArray();
+        }
+
+        // Teachers auto-assign themselves
+        $teacherId = $request->teacher_id;
+        if (in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? [])) {
+            $teacherId = Auth::id();
+        }
+
         $event = Event::create([
-            'tenant_id'       => Auth::user()->tenant_id,
-            'name'            => $request->name,
-            'description'     => $request->description,
-            'type'            => $request->type,
-            'start_date'      => $request->start_date,
-            'end_date'        => $request->end_date,
-            'status'          => $request->status,
-            'attendance_mode' => $request->attendance_mode,
-            'department_id'   => $request->department_id,
-            'subject_id'      => $request->subject_id,
-            'teacher_id'      => $request->teacher_id,
+            'tenant_id'          => $tenantId,
+            'name'               => $request->name,
+            'description'        => $request->description,
+            'type'               => $request->type,
+            'start_date'         => $request->start_date,
+            'end_date'           => $request->end_date,
+            'status'             => $request->status,
+            'attendance_mode'    => $request->attendance_mode,
+            'department_id'      => $request->department_id,
+            'subject_id'         => $request->subject_id,
+            'teacher_id'         => $teacherId,
+            'expected_attendees' => $expectedAttendees,
         ]);
 
         $this->logAudit('create', 'events', $event->id, null, $event->toArray());
 
-        // Fix 1.8 — use events.index not route('events.index')
         return redirect()->route('events.index')->with('success', 'Event created successfully.');
     }
 
     public function show(Event $event)
     {
         if ($event->tenant_id !== Auth::user()->tenant_id) abort(403);
-        return view('events.show', compact('event'));
+
+        $expectedIds       = $event->expected_attendees ?? [];
+        $expectedRecords   = collect();
+        $attendedRecordIds = [];
+
+        if (!empty($expectedIds)) {
+            $expectedRecords   = \App\Models\Record::whereIn('id', $expectedIds)->get(['id', 'name', 'qr_code']);
+            $attendedRecordIds = \App\Models\Attendance::where('event_id', $event->id)->pluck('record_id')->toArray();
+        }
+
+        return view('events.show', compact('event', 'expectedRecords', 'attendedRecordIds'));
     }
 
     public function edit(Event $event)
     {
         if ($event->tenant_id !== Auth::user()->tenant_id) abort(403);
+        $this->authorizeEventMutation($event);
         $tenantId    = Auth::user()->tenant_id;
         $departments = \App\Models\Department::where('tenant_id', $tenantId)->orderBy('name')->get(['id','name']);
         $teachers    = \App\Models\User::where('tenant_id', $tenantId)->whereJsonContains('roles','teacher')->orderBy('name')->get(['id','name']);
         $subjects    = \App\Models\Subject::where('tenant_id', $tenantId)->orderBy('name')->get(['id','name','department_id']);
-        return view('events.edit', compact('event', 'departments', 'teachers', 'subjects'));
+        $isTeacher   = in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? []);
+        return view('events.edit', compact('event', 'departments', 'teachers', 'subjects', 'isTeacher'));
     }
 
     public function update(Request $request, Event $event)
     {
         if ($event->tenant_id !== Auth::user()->tenant_id) abort(403);
+        $this->authorizeEventMutation($event);
 
         $request->validate([
             'name'            => 'required|string|max:255',
@@ -115,10 +146,28 @@ class EventController extends Controller
             'department_id'   => 'nullable|exists:departments,id',
             'subject_id'      => 'nullable|exists:subjects,id',
             'teacher_id'      => 'nullable|exists:users,id',
+            'expected_attendees'   => 'nullable|array',
+            'expected_attendees.*' => 'integer|exists:records,id',
         ]);
 
+        $tenantId = Auth::user()->tenant_id;
+        $expectedAttendees = [];
+        if ($request->filled('expected_attendees')) {
+            $expectedAttendees = \App\Models\Record::where('tenant_id', $tenantId)
+                ->whereIn('id', $request->expected_attendees)
+                ->pluck('id')->toArray();
+        }
+
+        $teacherId = $request->teacher_id;
+        if (in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? [])) {
+            $teacherId = Auth::id();
+        }
+
         $oldValues = $event->toArray();
-        $event->update($request->only(['name', 'description', 'type', 'start_date', 'end_date', 'status', 'attendance_mode', 'department_id', 'subject_id', 'teacher_id']));
+        $event->update(array_merge(
+            $request->only(['name', 'description', 'type', 'start_date', 'end_date', 'status', 'attendance_mode', 'department_id', 'subject_id']),
+            ['teacher_id' => $teacherId, 'expected_attendees' => $expectedAttendees]
+        ));
         $this->logAudit('update', 'events', $event->id, $oldValues, $event->toArray());
 
         return redirect()->route('events.show', $event->id)->with('success', 'Event updated successfully.');
@@ -127,12 +176,19 @@ class EventController extends Controller
     public function destroy(Event $event)
     {
         if ($event->tenant_id !== Auth::user()->tenant_id) abort(403);
+        $this->authorizeEventMutation($event);
 
         $oldValues = $event->toArray();
         $event->delete();
         $this->logAudit('delete', 'events', $event->id, $oldValues, null);
 
-        // Fix 1.8 — use events.index not route('events.index')
         return redirect()->route('events.index')->with('success', 'Event deleted successfully.');
+    }
+
+    private function authorizeEventMutation(Event $event): void
+    {
+        $user = Auth::user();
+        if (in_array('admin', $user->roles ?? [])) return;
+        if ($event->teacher_id !== $user->id) abort(403);
     }
 }

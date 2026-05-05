@@ -6,18 +6,23 @@
 <div class="card">
     <div class="card-header">
         <div>
-            <h3 class="card-title">Attendance Records</h3>
+            <h3 class="card-title">{{ isset($isStudentOnly) && $isStudentOnly ? 'My Attendance' : 'Attendance Records' }}</h3>
             <p class="card-subtitle">{{ $attendances->total() }} total entries</p>
         </div>
-        @if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? []))
-            <div class="flex gap-2">
-                <a href="{{ route('scanner') }}" class="btn btn-secondary">📷 Scanner</a>
-                <a href="{{ route('attendance.create') }}" class="btn btn-primary">+ Mark Attendance</a>
-            </div>
+        @if(isset($isStudentOnly) && $isStudentOnly)
+            <a href="{{ route('reports.student.export') }}" class="btn btn-success">⬇ Export CSV</a>
+        @else
+            @if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? []))
+                <div class="flex gap-2">
+                    <a href="{{ route('scanner') }}" class="btn btn-secondary">📷 Scanner</a>
+                    <a href="{{ route('attendance.create') }}" class="btn btn-primary">+ Mark Attendance</a>
+                </div>
+            @endif
         @endif
     </div>
 
-    {{-- Filters --}}
+    {{-- Filters (hidden for students — they only see their own) --}}
+    @if(!isset($isStudentOnly) || !$isStudentOnly)
     <form method="GET" action="{{ route('attendance.index') }}" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;align-items:flex-end;">
         <div style="flex:1;min-width:180px;">
             <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Search</label>
@@ -49,6 +54,8 @@
             @endif
         </div>
     </form>
+
+    @endif
 
     @if ($attendances->isEmpty())
         <div class="empty-state">

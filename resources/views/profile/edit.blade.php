@@ -29,7 +29,22 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('profile.update') }}">
+        {{-- Avatar Upload --}}
+        <div style="display:flex;align-items:center;gap:20px;margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--border);">
+            <x-avatar :user="$user" :size="80" />
+            <div>
+                <div style="font-weight:600;margin-bottom:4px;">Profile Photo</div>
+                <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;">JPG, PNG, WEBP or GIF · Max 2 MB</div>
+                @if($user->avatar_path)
+                    <form method="POST" action="{{ route('profile.avatar.remove') }}" style="display:inline;">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-danger">Remove photo</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+
+        <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             <div style="display:flex;flex-direction:column;gap:16px;">
@@ -51,6 +66,12 @@
                     @error('current_password')
                         <span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>
                     @enderror
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label class="form-label">Upload New Photo</label>
+                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" class="form-input" style="padding:6px 10px;">
+                    <small style="font-size:0.75rem;color:var(--text-secondary);">Leave blank to keep current photo</small>
+                    @error('avatar')<span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>@enderror
                 </div>
                 <div style="display:flex;gap:12px;margin-top:8px;">
                     <button type="submit" class="btn btn-primary">Save Changes</button>

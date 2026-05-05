@@ -16,7 +16,14 @@ class ReportController extends Controller
 
     public function index(Request $request)
     {
-        $tenantId = Auth::user()->tenant_id;
+        $tenantId  = Auth::user()->tenant_id;
+        $userRoles = Auth::user()->roles ?? [];
+        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'teacher'], $userRoles);
+
+        if ($isStudentOnly) {
+            return $this->studentReportsPage();
+        }
+
         $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
         $reports  = Report::where('tenant_id', $tenantId)
             ->orderByDesc('created_at')
@@ -92,6 +99,10 @@ class ReportController extends Controller
     {
         if ($report->tenant_id !== Auth::user()->tenant_id) abort(403);
 
+        $userRoles = Auth::user()->roles ?? [];
+        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'teacher'], $userRoles);
+        if ($isStudentOnly) abort(403);
+
         $data     = is_array($report->data) ? $report->data : [];
         $filename = 'report_' . $report->id . '_' . now()->format('Y-m-d_H-i-s') . '.csv';
         $headers  = [
@@ -111,6 +122,96 @@ class ReportController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    public function studentExport()
+    {
+        $user          = Auth::user();
+        $studentRecord = $user->studentRecord;
+
+        if (!$studentRecord) {
+            return redirect()->route('reports.index')->with('error', 'No student record linked to your account.');
+        }
+
+        $rows = DB::table('attendance')
+            ->leftJoin('events', 'attendance.event_id', '=', 'events.id')
+            ->where('attendance.tenant_id', $user->tenant_id)
+            ->where('attendance.record_id', $studentRecord->id)
+            ->select(
+                'events.name as event',
+                'attendance.status',
+                'attendance.time_in',
+                'attendance.time_out',
+                'attendance.created_at as date'
+            )
+            ->orderByDesc('attendance.created_at')
+            ->get();
+
+        $filename = 'my_attendance_' . now()->format('Y-m-d') . '.csv';
+        $headers  = [
+            'Content-Type'        => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function () use ($rows) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['Event', 'Status', 'Time In', 'Time Out', 'Date']);
+            foreach ($rows as $row) {
+                fputcsv($file, [
+                    $row->event ?? '(No Event)',
+                    $row->status,
+                    $row->time_in  ? \Carbon\Carbon::parse($row->time_in)->format('Y-m-d H:i') : '',
+                    $row->time_out ? \Carbon\Carbon::parse($row->time_out)->format('H:i') : '',
+                    $row->date     ? \Carbon\Carbon::parse($row->date)->format('Y-m-d') : '',
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    private function studentReportsPage()
+    {
+        $user          = Auth::user();
+        $studentRecord = $user->studentRecord;
+
+        if (!$studentRecord) {
+            return view('reports.student', ['studentRecord' => null, 'stats' => null, 'byEvent' => collect()]);
+        }
+
+        $tenantId = $user->tenant_id;
+        $recordId = $studentRecord->id;
+
+        $total   = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->count();
+        $present = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->where('status', 'present')->count();
+        $absent  = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->where('status', 'absent')->count();
+        $late    = DB::table('attendance')->where('tenant_id', $tenantId)->where('record_id', $recordId)->where('status', 'late')->count();
+
+        $stats = [
+            'total'   => $total,
+            'present' => $present,
+            'absent'  => $absent,
+            'late'    => $late,
+            'rate'    => $total > 0 ? round((($present + $late) / $total) * 100) : null,
+        ];
+
+        $byEvent = DB::table('attendance')
+            ->leftJoin('events', 'attendance.event_id', '=', 'events.id')
+            ->where('attendance.tenant_id', $tenantId)
+            ->where('attendance.record_id', $recordId)
+            ->select(
+                'events.name as event_name',
+                'events.start_date',
+                'attendance.status',
+                'attendance.time_in',
+                'attendance.time_out',
+                'attendance.created_at'
+            )
+            ->orderByDesc('attendance.created_at')
+            ->get();
+
+        return view('reports.student', compact('studentRecord', 'stats', 'byEvent'));
     }
 
     private function generateReportData(string $type, array $filters, int $tenantId): array
