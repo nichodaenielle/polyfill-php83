@@ -27,9 +27,15 @@ class RecordController extends Controller
             });
         }
 
-        $records = $query->orderByDesc('created_at')->paginate($perPage)->withQueryString();
-        return view('records', compact('records', 'perPage'));
+        $records = $query->with(['fieldValues.dynamicField'])->orderByDesc('created_at')->paginate($perPage)->withQueryString();
+        $tableSlug  = 'records';
+        $categories = ['student', 'staff', 'general'];
+        $dynamicFields = \App\Models\DynamicField::where('tenant_id', $tenantId)
+            ->where('active', true)->whereIn('category', $categories)
+            ->orderBy('sort_order')->get();
+        return view('records', compact('records', 'perPage', 'tableSlug', 'categories', 'dynamicFields'));
     }
+
 
     public function create()
     {

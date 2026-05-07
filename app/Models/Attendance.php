@@ -38,4 +38,10 @@ class Attendance extends Model
     {
         return $this->belongsTo(User::class, 'marked_by');
     }
+
+    public function dynamicValues()
+    {
+        return $this->morphMany(DynamicEntityValue::class, 'entity');
+    }
 }
+

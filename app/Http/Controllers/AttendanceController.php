@@ -44,12 +44,16 @@ class AttendanceController extends Controller
                 ->orWhere('qr_code', 'like', "%$search%"));
         }
 
-        $attendances = $query->orderByDesc('created_at')->paginate($perPage)->withQueryString();
+        $attendances = $query->with(['dynamicValues.dynamicField'])->orderByDesc('created_at')->paginate($perPage)->withQueryString();
 
         $events = Event::where('tenant_id', $tenantId)->orderByDesc('start_date')->get(['id', 'name']);
 
-        return view('attendance.index', compact('attendances', 'events', 'perPage', 'isStudentOnly'));
+        $tableSlug     = 'attendance';
+        $categories    = [];
+        $dynamicFields = collect();
+        return view('attendance.index', compact('attendances', 'events', 'perPage', 'isStudentOnly', 'tableSlug', 'categories', 'dynamicFields'));
     }
+
 
     public function create()
     {

@@ -1,101 +1,148 @@
 @extends('layouts.app')
-
 @section('title', 'Events')
-
 @section('content')
-<div class="card">
-    <div class="card-header">
-        <div>
-            <h3 class="card-title">Events</h3>
-            <p class="card-subtitle">{{ $events->total() }} total events</p>
-        </div>
-        @if(in_array('admin', auth()->user()->roles ?? []))
-            <a href="{{ route('events.create') }}" class="btn btn-primary">+ Create Event</a>
-        @endif
-    </div>
 
-    {{-- Filters --}}
-    <form method="GET" action="{{ route('events.index') }}" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;align-items:flex-end;">
-        <div style="flex:1;min-width:200px;">
-            <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Search</label>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Name or type…"
-                   style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;">
-        </div>
-        <div style="min-width:150px;">
-            <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Status</label>
-            <select name="status" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+    <div>
+        <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Events</h1>
+        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">{{ $events->total() }} {{ $events->total() === 1 ? 'event' : 'events' }}</p>
+    </div>
+    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? []))
+    <a href="{{ route('events.create') }}" class="btn btn-primary btn-sm">+ Create Event</a>
+    @endif
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+    {{-- Toolbar --}}
+    <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+        <form method="GET" action="{{ route('events.index') }}" style="display:flex;gap:8px;flex:1;min-width:200px;flex-wrap:wrap;">
+            @foreach(request()->except(['search','status','page']) as $k => $v)
+                <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+            @endforeach
+            <div style="position:relative;flex:1;min-width:160px;">
+                <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:0.85rem;pointer-events:none;">🔍</span>
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search events…"
+                       style="width:100%;padding:7px 12px 7px 30px;border:1px solid var(--border);border-radius:7px;font-size:0.8rem;background:var(--background);color:var(--text-primary);outline:none;"
+                       onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+            </div>
+            <select name="status" style="padding:7px 12px;border:1px solid var(--border);border-radius:7px;font-size:0.8rem;background:var(--background);color:var(--text-primary);outline:none;">
                 <option value="">All statuses</option>
-                <option value="active"    {{ request('status') === 'active'    ? 'selected' : '' }}>Active</option>
-                <option value="upcoming"  {{ request('status') === 'upcoming'  ? 'selected' : '' }}>Upcoming</option>
-                <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
-                <option value="inactive"  {{ request('status') === 'inactive'  ? 'selected' : '' }}>Inactive</option>
+                @foreach(['active','upcoming','completed','inactive'] as $s)
+                    <option value="{{ $s }}" {{ request('status') === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
+                @endforeach
             </select>
-        </div>
-        <div style="display:flex;gap:8px;align-items:flex-end;">
-            <button type="submit" class="btn btn-secondary">Filter</button>
+            <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
             @if(request('search') || request('status'))
-                <a href="{{ route('events.index') }}" class="btn btn-ghost">Clear</a>
+                <a href="{{ route('events.index') }}" class="btn btn-ghost btn-sm">✕ Clear</a>
+            @endif
+        </form>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+            @include('layouts.per-page', ['perPage' => $perPage])
+            @if(isset($tableSlug) && isset($categories))
+            <div class="col-toggle-wrap">
+                <button class="btn btn-sm btn-secondary col-toggle-btn" data-table="{{ $tableSlug }}" aria-expanded="false">⚙ Columns</button>
+                <div class="col-toggle-dropdown" data-table="{{ $tableSlug }}"></div>
+            </div>
             @endif
         </div>
-    </form>
+    </div>
 
-    @if ($events->isEmpty())
-        <div class="empty-state">
+    @if($events->isEmpty())
+        <div class="empty-state" style="padding:48px 24px;">
             <div class="empty-state-icon">📅</div>
             <div class="empty-state-title">No events found</div>
             <div class="empty-state-description">Try adjusting your filters or create a new event.</div>
         </div>
     @else
-        <div class="table-container">
-            <table class="table">
+        <script>
+        (function(){
+            var defaults=['name','type','status','start','end','actions'];
+            var lsOk=false;
+            try{localStorage.setItem('__t','1');localStorage.removeItem('__t');lsOk=true;}catch(e){}
+            var saved={};
+            if(lsOk){try{saved=JSON.parse(localStorage.getItem('REC_{{ auth()->user()->tenant_id ?? 0 }}_events_cols')||'{}');}catch(e){}}
+            var allCols=['id','name','type','mode','status','start','end','actions'];
+            @foreach($dynamicFields ?? [] as $field) allCols.push('{{ $field->name }}'); @endforeach
+            var hidden=allCols.filter(function(n){var v=(n in saved)?!!saved[n]:(defaults.indexOf(n)!==-1);return !v;});
+            if(hidden.length){var s=document.createElement('style');s.id='tbl-flash';s.textContent=hidden.map(function(n){return '[data-col="'+n+'"],[data-dyn-field="'+n+'"]{display:none}';}).join('');document.head.appendChild(s);}
+        })();
+        </script>
+        <div style="overflow-x:auto;">
+            <table class="table" style="width:100%;border-collapse:collapse;">
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Mode</th>
-                        <th>Status</th>
-                        <th>Start</th>
-                        <th>End</th>
-                        <th>Actions</th>
+                        <th data-col="id">ID</th>
+                        <th data-col="name">Name</th>
+                        <th data-col="type">Type</th>
+                        <th data-col="mode">Mode</th>
+                        <th data-col="status">Status</th>
+                        <th data-col="start">Start</th>
+                        <th data-col="end">End</th>
+                        @foreach($dynamicFields ?? [] as $field)
+                            <th data-dyn-field="{{ $field->name }}" style="color:var(--accent);font-size:0.7rem;">{{ $field->label }}</th>
+                        @endforeach
+                        <th data-col="actions"></th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($events as $event)
-                        <tr>
-                            <td style="color:var(--text-muted);font-size:0.8rem;">#{{ $event->id }}</td>
-                            <td style="font-weight:500;">{{ $event->name }}</td>
-                            <td>{{ ucfirst($event->type) }}</td>
-                            <td>
-                                <span class="badge {{ ($event->attendance_mode ?? 'single') === 'time_in_out' ? 'badge-primary' : 'badge-secondary' }}"
-                                      style="{{ ($event->attendance_mode ?? 'single') === 'single' ? 'background:rgba(100,116,139,0.1);color:var(--text-secondary);' : '' }}">
-                                    {{ ($event->attendance_mode ?? 'single') === 'time_in_out' ? 'Time In/Out' : 'Single' }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge {{ $event->status === 'active' ? 'badge-success' : ($event->status === 'upcoming' ? 'badge-primary' : 'badge-warning') }}">
-                                    {{ ucfirst($event->status) }}
-                                </span>
-                            </td>
-                            <td style="font-size:0.8rem;color:var(--text-secondary);">{{ \Carbon\Carbon::parse($event->start_date)->format('M d, Y H:i') }}</td>
-                            <td style="font-size:0.8rem;color:var(--text-secondary);">{{ \Carbon\Carbon::parse($event->end_date)->format('M d, Y H:i') }}</td>
-                            <td>
-                                <div class="flex gap-2">
-                                    <a href="{{ route('events.show', $event->id) }}" class="btn btn-sm btn-secondary">View</a>
-                                    @if(in_array('admin', auth()->user()->roles ?? []))
-                                        <a href="{{ route('events.edit', $event->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
+                    @foreach($events as $event)
+                    <tr>
+                        <td data-col="id" style="color:var(--text-muted);font-size:0.75rem;">#{{ $event->id }}</td>
+                        <td data-col="name" style="font-weight:600;font-size:0.82rem;">
+                            <a href="{{ route('events.show', $event->id) }}" style="color:var(--text-primary);text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-primary)'">{{ $event->name }}</a>
+                        </td>
+                        <td data-col="type" style="font-size:0.8rem;color:var(--text-secondary);">{{ ucfirst($event->type) }}</td>
+                        <td data-col="mode">
+                            <span class="badge" style="font-size:0.65rem;{{ ($event->attendance_mode ?? 'single') === 'time_in_out' ? '' : 'background:rgba(100,116,139,0.1);color:var(--text-secondary);' }}">
+                                {{ ($event->attendance_mode ?? 'single') === 'time_in_out' ? 'Time In/Out' : 'Single' }}
+                            </span>
+                        </td>
+                        <td data-col="status">
+                            <span class="badge {{ $event->status === 'active' ? 'badge-success' : ($event->status === 'upcoming' ? 'badge-primary' : 'badge-warning') }}" style="font-size:0.65rem;">
+                                {{ ucfirst($event->status) }}
+                            </span>
+                        </td>
+                        <td data-col="start" style="font-size:0.78rem;color:var(--text-muted);">{{ \Carbon\Carbon::parse($event->start_date)->format('M d, Y H:i') }}</td>
+                        <td data-col="end"   style="font-size:0.78rem;color:var(--text-muted);">{{ \Carbon\Carbon::parse($event->end_date)->format('M d, Y H:i') }}</td>
+                        @foreach($dynamicFields ?? [] as $field)
+                            @php $dv = $event->dynamicValues->firstWhere('dynamic_field_id', $field->id); @endphp
+                            <td data-dyn-field="{{ $field->name }}" style="font-size:0.8rem;color:var(--text-secondary);">{{ $dv->value ?? '—' }}</td>
+                        @endforeach
+                        <td style="white-space:nowrap;">
+                            <div style="display:flex;gap:6px;justify-content:flex-end;">
+                                <a href="{{ route('events.show', $event->id) }}" class="btn btn-sm btn-ghost" style="padding:4px 10px;font-size:0.75rem;">View</a>
+                                @if(in_array('admin', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? []))
+                                    <a href="{{ route('events.edit', $event->id) }}" class="btn btn-sm btn-secondary" style="padding:4px 10px;font-size:0.75rem;">Edit</a>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:12px;">
-            @include('layouts.per-page', ['perPage' => $perPage])
+        <div style="display:flex;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--border);">
             {{ $events->links() }}
         </div>
     @endif
 </div>
+
+<style>
+.table th { padding:9px 12px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);background:var(--background);border-bottom:1px solid var(--border); }
+.table td { padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle; }
+.table tr:last-child td { border-bottom:none; }
+.table tr:hover td { background:var(--background); }
+</style>
+
+@push('scripts')
+@if(isset($tableSlug) && isset($categories))
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    window.initDynamicColumns(@json($tableSlug), @json($categories)).then(function(){
+        var s=document.getElementById('tbl-flash');if(s)s.parentNode.removeChild(s);
+    });
+});
+</script>
+@endif
+@endpush
 @endsection

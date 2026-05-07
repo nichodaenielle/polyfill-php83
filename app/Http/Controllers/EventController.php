@@ -27,10 +27,14 @@ class EventController extends Controller
                 ->orWhere('type', 'like', "%$search%"));
         }
 
-        $events = $query->orderByDesc('start_date')->paginate($perPage)->withQueryString();
+        $events = $query->with(['dynamicValues.dynamicField'])->orderByDesc('start_date')->paginate($perPage)->withQueryString();
 
-        return view('events.index', compact('events', 'perPage'));
+        $tableSlug     = 'events';
+        $categories    = [];
+        $dynamicFields = collect();
+        return view('events.index', compact('events', 'perPage', 'tableSlug', 'categories', 'dynamicFields'));
     }
+
 
     public function create()
     {

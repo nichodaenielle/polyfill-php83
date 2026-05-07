@@ -4,9 +4,11 @@
 
 @section('content')
 <div class="config-container">
-    <div class="config-header">
-        <h1 class="page-title">System Configuration</h1>
-        <p class="page-subtitle">Manage scanner settings and dynamic form fields</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:10px;">
+        <div>
+            <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Configuration</h1>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Manage scanner settings and dynamic form fields</p>
+        </div>
     </div>
 
     <div class="config-tabs">

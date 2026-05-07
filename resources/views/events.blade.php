@@ -25,8 +25,10 @@
                     <th>Type</th>
                     <th>Start</th>
                     <th>End</th>
+                        <th class="dynamic-toggle-col"></th>
                 </tr>
             </thead>
+
             <tbody>
                 @foreach ($events as $event)
                     <tr>
@@ -35,9 +37,25 @@
                         <td>{{ $event->type }}</td>
                         <td>{{ \Illuminate\Support\Carbon::parse($event->start_date)->format('Y-m-d H:i') }}</td>
                         <td>{{ \Illuminate\Support\Carbon::parse($event->end_date)->format('Y-m-d H:i') }}</td>
+                            {{-- Dynamic Fields --}}
+                            @foreach($event->dynamicValues->where('dynamicField.active', true) as $dv)
+                                <td class="dynamic-field dynamic-field-{{ $dv->dynamicField->name }}" data-field="{{ $dv->dynamicField->name }}">
+                                    {{ $dv->value }}
+                                </td>
+                            @endforeach
+                            <td></td> {{-- Spacer for toggle column --}}
                     </tr>
                 @endforeach
             </tbody>
+
         </table>
     @endif
+<script>
+@if(isset($tableSlug) && isset($categories))
+    document.addEventListener('DOMContentLoaded', function() {
+        initDynamicColumns('{{ $tableSlug }}', {{ json_encode($categories) }});
+    });
+@endif
+</script>
 @endsection
+

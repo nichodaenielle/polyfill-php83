@@ -1,127 +1,111 @@
 @extends(auth()->user()->is_superadmin ? 'layouts.superadmin' : 'layouts.app')
-
 @section('title', 'Edit Profile')
-
 @section('content')
-<div style="max-width:700px;margin:0 auto;">
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+<div style="max-width:640px;margin:0 auto;">
+
+    {{-- Header --}}
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
         <div>
-            <h1 style="font-size:1.75rem;font-weight:700;">Edit Profile</h1>
-            <p style="color:var(--text-secondary);margin-top:4px;">Update your account information</p>
+            <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Edit Profile</h1>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Update your account information</p>
         </div>
-        <a href="{{ route('profile.show') }}" class="btn btn-secondary">← Back</a>
+        <a href="{{ route('dashboard') }}" class="btn btn-secondary btn-sm">← Back</a>
     </div>
 
-    {{-- Profile Info Form --}}
-    <div class="card" style="margin-bottom:20px;">
-        <div class="card-header">
-            <h3 class="card-title">Account Details</h3>
-        </div>
+    {{-- Account Details --}}
+    <div class="card" style="padding:20px;margin-bottom:14px;">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--text-primary);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);">Account Details</div>
 
-        @if($errors->has('name') || $errors->has('email') || $errors->has('current_password'))
-            <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:14px 16px;border-radius:8px;margin-bottom:20px;">
-                <ul style="margin:0;padding-left:16px;">
-                    @foreach($errors->only(['name','email','current_password']) as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
+        @if($errors->hasAny(['name','email','current_password']))
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:10px 14px;margin-bottom:16px;">
+            <ul style="margin:0;padding-left:16px;font-size:0.8rem;color:var(--danger);">
+                @foreach($errors->only(['name','email','current_password']) as $e)<li>{{ $e }}</li>@endforeach
+            </ul>
+        </div>
         @endif
 
-        {{-- Avatar Upload --}}
-        <div style="display:flex;align-items:center;gap:20px;margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--border);">
-            <x-avatar :user="$user" :size="80" />
+        {{-- Avatar --}}
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border);">
+            <x-avatar :user="$user" :size="64" />
             <div>
-                <div style="font-weight:600;margin-bottom:4px;">Profile Photo</div>
-                <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;">JPG, PNG, WEBP or GIF · Max 2 MB</div>
+                <div style="font-size:0.82rem;font-weight:600;margin-bottom:3px;">Profile Photo</div>
+                <div style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:6px;">JPG, PNG, WEBP or GIF · Max 2 MB</div>
                 @if($user->avatar_path)
-                    <form method="POST" action="{{ route('profile.avatar.remove') }}" style="display:inline;">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger">Remove photo</button>
-                    </form>
+                <form method="POST" action="{{ route('profile.avatar.remove') }}" style="display:inline;">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-danger" style="font-size:0.72rem;padding:4px 10px;">Remove</button>
+                </form>
                 @endif
             </div>
         </div>
 
         <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
-            @csrf
-            @method('PUT')
-            <div style="display:flex;flex-direction:column;gap:16px;">
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="name">Full Name *</label>
-                    <input type="text" id="name" name="name" class="form-input"
-                           value="{{ old('name', $user->name) }}" required>
+            @csrf @method('PUT')
+            <div style="display:flex;flex-direction:column;gap:12px;">
+
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Full Name *</label>
+                    <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="pf-input">
                 </div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="email">Email Address *</label>
-                    <input type="email" id="email" name="email" class="form-input"
-                           value="{{ old('email', $user->email) }}" required>
-                    <small style="font-size:0.75rem;color:var(--text-secondary);">Changing your email requires your current password.</small>
+
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Email Address *</label>
+                    <input type="email" id="pf-email" name="email" value="{{ old('email', $user->email) }}" required class="pf-input">
+                    <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Changing email requires your current password.</div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:6px;" id="currentPasswordField">
-                    <label class="form-label" for="current_password">Current Password <span id="pwRequired" style="display:none;">*</span></label>
-                    <input type="password" id="current_password" name="current_password" class="form-input"
-                           placeholder="Required only if changing email">
-                    @error('current_password')
-                        <span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>
-                    @enderror
+
+                <div id="pf-pw-field" style="{{ ($errors->has('current_password') || old('email',$user->email)!==$user->email) ? '' : 'display:none;' }}">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Current Password</label>
+                    <input type="password" name="current_password" class="pf-input" placeholder="Required when changing email">
+                    @error('current_password')<div style="font-size:0.7rem;color:var(--danger);margin-top:3px;">{{ $message }}</div>@enderror
                 </div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label">Upload New Photo</label>
-                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" class="form-input" style="padding:6px 10px;">
-                    <small style="font-size:0.75rem;color:var(--text-secondary);">Leave blank to keep current photo</small>
-                    @error('avatar')<span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>@enderror
+
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Upload New Photo</label>
+                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" class="pf-input" style="padding:5px 10px;">
+                    @error('avatar')<div style="font-size:0.7rem;color:var(--danger);margin-top:3px;">{{ $message }}</div>@enderror
                 </div>
-                <div style="display:flex;gap:12px;margin-top:8px;">
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                    <a href="{{ route('profile.show') }}" class="btn btn-secondary">Cancel</a>
+
+                <div style="display:flex;gap:8px;margin-top:4px;">
+                    <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                    <a href="{{ route('profile.show') }}" class="btn btn-secondary btn-sm">Cancel</a>
                 </div>
             </div>
         </form>
     </div>
 
-    {{-- Password Change Form --}}
-    <div class="card">
-        <div class="card-header">
-            <h3 class="card-title">Change Password</h3>
-        </div>
+    {{-- Change Password --}}
+    <div class="card" style="padding:20px;">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--text-primary);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);">Change Password</div>
 
-        @if($errors->has('password') || $errors->has('password_confirmation'))
-            <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:14px 16px;border-radius:8px;margin-bottom:20px;">
-                <ul style="margin:0;padding-left:16px;">
-                    @foreach($errors->only(['password','password_confirmation']) as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
+        @if($errors->hasAny(['password','password_confirmation']))
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:10px 14px;margin-bottom:16px;">
+            <ul style="margin:0;padding-left:16px;font-size:0.8rem;color:var(--danger);">
+                @foreach($errors->only(['password','password_confirmation']) as $e)<li>{{ $e }}</li>@endforeach
+            </ul>
+        </div>
         @endif
 
         <form method="POST" action="{{ route('profile.password') }}">
-            @csrf
-            @method('PUT')
-            <div style="display:flex;flex-direction:column;gap:16px;">
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="current_password_pw">Current Password *</label>
-                    <input type="password" id="current_password_pw" name="current_password" class="form-input" required>
-                    @error('current_password')
-                        <span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>
-                    @enderror
+            @csrf @method('PUT')
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Current Password *</label>
+                    <input type="password" name="current_password" required class="pf-input">
+                    @error('current_password')<div style="font-size:0.7rem;color:var(--danger);margin-top:3px;">{{ $message }}</div>@enderror
                 </div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="password">New Password *</label>
-                    <input type="password" id="password" name="password" class="form-input"
-                           placeholder="Minimum 8 characters" required>
-                    @error('password')
-                        <span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>
-                    @enderror
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">New Password *</label>
+                    <input type="password" name="password" required class="pf-input" placeholder="Minimum 8 characters">
+                    @error('password')<div style="font-size:0.7rem;color:var(--danger);margin-top:3px;">{{ $message }}</div>@enderror
                 </div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="password_confirmation">Confirm New Password *</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" class="form-input" required>
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Confirm New Password *</label>
+                    <input type="password" name="password_confirmation" required class="pf-input">
                 </div>
-                <div style="margin-top:8px;">
-                    <button type="submit" class="btn btn-warning">Update Password</button>
+                <div style="margin-top:4px;">
+                    <button type="submit" class="btn btn-warning btn-sm">Update Password</button>
                 </div>
             </div>
         </form>
@@ -130,36 +114,20 @@
 </div>
 
 <style>
-.form-input {
-    padding: 10px 14px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.875rem;
-    font-family: inherit;
-    background: var(--surface);
-    transition: border-color 0.2s;
-    width: 100%;
+.pf-input {
+    width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:7px;
+    font-size:0.82rem;font-family:inherit;background:var(--surface);color:var(--text-primary);
+    transition:border-color 0.15s;
 }
-.form-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
-}
-.form-label { font-size: 0.875rem; font-weight: 500; color: var(--text-primary); }
+.pf-input:focus { outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.1); }
 </style>
 
 <script>
-const emailInput    = document.getElementById('email');
-const originalEmail = '{{ $user->email }}';
-const pwField       = document.getElementById('currentPasswordField');
-
-// Fix 3.8 — show field if there's already a server-side error on it
-const hasError = {{ $errors->has('current_password') ? 'true' : 'false' }};
-const emailChanged = document.getElementById('email').value !== originalEmail;
-pwField.style.display = (hasError || emailChanged) ? 'flex' : 'none';
-
-emailInput.addEventListener('input', function () {
-    pwField.style.display = this.value !== originalEmail ? 'flex' : 'none';
+const pfEmail = document.getElementById('pf-email');
+const pfPwField = document.getElementById('pf-pw-field');
+const origEmail = '{{ $user->email }}';
+pfEmail.addEventListener('input', function() {
+    pfPwField.style.display = this.value !== origEmail ? '' : 'none';
 });
 </script>
 @endsection

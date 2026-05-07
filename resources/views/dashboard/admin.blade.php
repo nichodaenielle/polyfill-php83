@@ -1,190 +1,137 @@
 @extends('layouts.app')
-
-@section('title', 'Admin Dashboard')
-
+@section('title', 'Dashboard')
 @section('content')
 
-{{-- Stats Row --}}
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon success">👥</div></div>
-        <div class="stat-value">{{ $counts['users'] }}</div>
-        <div class="stat-label">Users</div>
+@php
+$todayTotal = $attendance_stats['present_today'] + $attendance_stats['absent_today'] + $attendance_stats['late_today'];
+@endphp
+{{-- Header --}}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+    <div>
+        <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Dashboard</h1>
+        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">{{ now()->format('l, M d, Y') }}</p>
     </div>
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon warning">📋</div></div>
-        <div class="stat-value">{{ $counts['records'] }}</div>
-        <div class="stat-label">Records</div>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ route('scanner') }}" class="btn btn-secondary btn-sm">📷 Scanner</a>
+        <a href="{{ route('records.create') }}" class="btn btn-primary btn-sm">+ New Record</a>
     </div>
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon primary">📅</div></div>
-        <div class="stat-value">{{ $counts['active_events'] }} <span style="font-size:1rem;color:var(--text-secondary);">/ {{ $counts['events'] }}</span></div>
-        <div class="stat-label">Active / Total Events</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon success">✓</div></div>
-        <div class="stat-value">{{ $counts['attendance'] }}</div>
-        <div class="stat-label">Total Attendance</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon primary">📊</div></div>
-        <div class="stat-value">{{ $counts['reports'] }}</div>
-        <div class="stat-label">Reports</div>
-    </div>
-    @if($week_rate !== null)
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon {{ $week_rate >= 75 ? 'success' : ($week_rate >= 50 ? 'warning' : 'danger') }}">📈</div></div>
-        <div class="stat-value" style="color:{{ $week_rate >= 75 ? 'var(--success)' : ($week_rate >= 50 ? 'var(--warning)' : 'var(--danger)') }};">{{ $week_rate }}%</div>
-        <div class="stat-label">This Week's Attendance Rate</div>
-    </div>
-    @endif
 </div>
 
-{{-- Today's Attendance --}}
-<div class="card">
-    <div class="card-header">
-        <div>
-            <h3 class="card-title">Today's Attendance</h3>
-            <p class="card-subtitle">{{ now()->format('l, M d, Y') }}</p>
-        </div>
-        <a href="{{ route('attendance.index') }}" class="btn btn-ghost btn-sm">View All →</a>
+{{-- Stats strip --}}
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+    @php
+    $stats = [
+        ['icon'=>'👥','val'=>$counts['users'],'label'=>'Users'],
+        ['icon'=>'📋','val'=>$counts['records'],'label'=>'Records'],
+        ['icon'=>'📅','val'=>$counts['active_events'].' / '.$counts['events'],'label'=>'Active / Total Events'],
+        ['icon'=>'🏛️','val'=>$counts['departments'],'label'=>'Departments'],
+    ];
+    @endphp
+    @foreach($stats as $s)
+    <div class="stat-card" style="padding:16px;margin-bottom:0;">
+        <div style="font-size:1.1rem;margin-bottom:6px;">{{ $s['icon'] }}</div>
+        <div style="font-size:1.4rem;font-weight:700;line-height:1;color:var(--text-primary);">{{ $s['val'] }}</div>
+        <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:3px;">{{ $s['label'] }}</div>
     </div>
-    @php $todayTotal = $attendance_stats['present_today'] + $attendance_stats['absent_today'] + $attendance_stats['late_today']; @endphp
-    <div class="grid grid-cols-3" style="gap:24px;text-align:center;">
-        <div style="padding:20px;background:rgba(16,185,129,0.08);border-radius:12px;">
-            <div class="stat-value" style="color:var(--success);">{{ $attendance_stats['present_today'] }}</div>
-            <div class="stat-label">Present</div>
-            @if($todayTotal > 0)<div style="font-size:0.75rem;color:var(--success);margin-top:4px;">{{ round(($attendance_stats['present_today']/$todayTotal)*100) }}%</div>@endif
-        </div>
-        <div style="padding:20px;background:rgba(239,68,68,0.08);border-radius:12px;">
-            <div class="stat-value" style="color:var(--danger);">{{ $attendance_stats['absent_today'] }}</div>
-            <div class="stat-label">Absent</div>
-            @if($todayTotal > 0)<div style="font-size:0.75rem;color:var(--danger);margin-top:4px;">{{ round(($attendance_stats['absent_today']/$todayTotal)*100) }}%</div>@endif
-        </div>
-        <div style="padding:20px;background:rgba(245,158,11,0.08);border-radius:12px;">
-            <div class="stat-value" style="color:var(--warning);">{{ $attendance_stats['late_today'] }}</div>
-            <div class="stat-label">Late</div>
-            @if($todayTotal > 0)<div style="font-size:0.75rem;color:var(--warning);margin-top:4px;">{{ round(($attendance_stats['late_today']/$todayTotal)*100) }}%</div>@endif
-        </div>
-    </div>
-    @if($todayTotal === 0)
-        <p style="text-align:center;color:var(--text-secondary);font-size:0.875rem;margin-top:16px;">No attendance marked today yet.</p>
-    @endif
+    @endforeach
 </div>
 
-{{-- Quick Actions + Upcoming Events --}}
-<div class="grid grid-cols-2">
-    <div class="card">
-        <div class="card-header"><h3 class="card-title">Quick Actions</h3></div>
-        <div style="display:flex;flex-direction:column;gap:12px;">
-            <a href="{{ route('scanner') }}" class="link-card">
-                <div class="link-card-icon">📷</div>
-                <div class="link-card-content">
-                    <div class="link-card-title">Open Scanner</div>
-                    <div class="link-card-description">Scan QR or barcode for quick check-in</div>
-                </div>
-                <div class="link-card-arrow">→</div>
-            </a>
-            <a href="{{ route('records.create') }}" class="link-card">
-                <div class="link-card-icon">👤</div>
-                <div class="link-card-content">
-                    <div class="link-card-title">Add Record</div>
-                    <div class="link-card-description">Create a new student or staff record</div>
-                </div>
-                <div class="link-card-arrow">→</div>
-            </a>
-            <a href="{{ route('events.create') }}" class="link-card">
-                <div class="link-card-icon">📅</div>
-                <div class="link-card-content">
-                    <div class="link-card-title">Create Event</div>
-                    <div class="link-card-description">Schedule a new event or class</div>
-                </div>
-                <div class="link-card-arrow">→</div>
-            </a>
-            <a href="{{ route('reports.create') }}" class="link-card">
-                <div class="link-card-icon">📊</div>
-                <div class="link-card-content">
-                    <div class="link-card-title">Generate Report</div>
-                    <div class="link-card-description">Export attendance data</div>
-                </div>
-                <div class="link-card-arrow">→</div>
-            </a>
-        </div>
-    </div>
+{{-- Today + Upcoming --}}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
 
-    <div class="card">
-        <div class="card-header">
-            <div>
-                <h3 class="card-title">Upcoming Events</h3>
-                <p class="card-subtitle">Next scheduled activities</p>
+    {{-- Today's attendance --}}
+    <div class="card" style="padding:16px;margin-bottom:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <span style="font-size:0.8rem;font-weight:700;color:var(--text-primary);">Today's Attendance</span>
+            <a href="{{ route('attendance.index') }}" style="font-size:0.75rem;color:var(--accent);">View all →</a>
+        </div>
+        @if($todayTotal === 0)
+            <p style="font-size:0.8rem;color:var(--text-muted);text-align:center;padding:12px 0;">No attendance marked today.</p>
+        @else
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            @foreach([['present_today','Present','var(--success)','rgba(16,185,129,0.08)'],['absent_today','Absent','var(--danger)','rgba(239,68,68,0.08)'],['late_today','Late','var(--warning)','rgba(245,158,11,0.08)']] as [$key,$label,$color,$bg])
+            <div style="background:{{ $bg }};border-radius:8px;padding:10px;text-align:center;">
+                <div style="font-size:1.3rem;font-weight:700;color:{{ $color }};line-height:1;">{{ $attendance_stats[$key] }}</div>
+                <div style="font-size:0.7rem;color:var(--text-secondary);margin-top:2px;">{{ $label }}</div>
+                @if($todayTotal > 0)<div style="font-size:0.68rem;color:{{ $color }};margin-top:1px;">{{ round(($attendance_stats[$key]/$todayTotal)*100) }}%</div>@endif
             </div>
-            <a href="{{ route('events.index') }}" class="btn btn-ghost btn-sm">View All →</a>
+            @endforeach
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        @endif
+    </div>
+
+    {{-- Upcoming events --}}
+    <div class="card" style="padding:16px;margin-bottom:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <span style="font-size:0.8rem;font-weight:700;color:var(--text-primary);">Upcoming Events</span>
+            <a href="{{ route('events.index') }}" style="font-size:0.75rem;color:var(--accent);">View all →</a>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
             @forelse($upcoming_events as $event)
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--background);border-radius:10px;border:1px solid var(--border);">
-                    <div>
-                        <div style="font-weight:600;font-size:0.875rem;">{{ $event->name }}</div>
-                        <div style="font-size:0.75rem;color:var(--text-secondary);">{{ \Carbon\Carbon::parse($event->start_date)->format('M d, Y · h:i A') }}</div>
-                    </div>
-                    <span class="badge {{ $event->status === 'active' ? 'badge-success' : 'badge-primary' }}">{{ ucfirst($event->status) }}</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--background);border-radius:8px;border:1px solid var(--border);">
+                <div style="min-width:0;">
+                    <div style="font-size:0.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $event->name }}</div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);">{{ \Carbon\Carbon::parse($event->start_date)->format('M d · h:i A') }}</div>
                 </div>
+                <span class="badge {{ $event->status==='active'?'badge-success':'badge-primary' }}" style="margin-left:8px;flex-shrink:0;">{{ ucfirst($event->status) }}</span>
+            </div>
             @empty
-                <div class="empty-state" style="padding:24px;">
-                    <div class="empty-state-icon">📅</div>
-                    <div class="empty-state-title">No upcoming events</div>
-                    <div class="empty-state-description">Schedule events to see them here</div>
-                </div>
+            <p style="font-size:0.8rem;color:var(--text-muted);text-align:center;padding:12px 0;">No upcoming events.</p>
             @endforelse
         </div>
     </div>
 </div>
 
-{{-- Recent Activity --}}
-<div class="card">
-    <div class="card-header">
-        <div>
-            <h3 class="card-title">Recent Activity</h3>
-            <p class="card-subtitle">Latest system actions and changes</p>
+{{-- Quick actions + Recent activity --}}
+<div style="display:grid;grid-template-columns:220px 1fr;gap:16px;">
+
+    {{-- Quick actions --}}
+    <div class="card" style="padding:16px;margin-bottom:0;">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--text-primary);margin-bottom:12px;">Quick Actions</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+            @foreach([
+                [route('scanner'),'📷','Scanner'],
+                [route('records.create'),'👤','Add Record'],
+                [route('events.create'),'📅','Create Event'],
+                [route('attendance.create'),'✓','Mark Attendance'],
+                [route('reports.create'),'📊','Generate Report'],
+            ] as [$url,$icon,$label])
+            <a href="{{ $url }}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--background);border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text-primary);font-size:0.8rem;font-weight:500;transition:all 0.15s;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-primary)'">
+                <span>{{ $icon }}</span><span>{{ $label }}</span>
+            </a>
+            @endforeach
         </div>
-        <a href="{{ route('audit-logs') }}" class="btn btn-ghost btn-sm">View All →</a>
     </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-        @forelse($recent_audits as $audit)
-        @php
-            $tableLabel   = ucfirst(str_replace('_', ' ', rtrim($audit->table_name, 's')));
-            $actionColors = ['create' => 'badge-success', 'update' => 'badge-warning', 'delete' => 'badge-danger'];
-            $actionIcons  = ['create' => '✦', 'update' => '✎', 'delete' => '✕'];
-        @endphp
-            <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--background);border-radius:10px;border:1px solid var(--border);">
-                <span class="badge {{ $actionColors[$audit->action] ?? 'badge-primary' }}" style="min-width:58px;text-align:center;">
-                    {{ $actionIcons[$audit->action] ?? '' }} {{ ucfirst($audit->action) }}
-                </span>
+
+    {{-- Recent activity --}}
+    <div class="card" style="padding:16px;margin-bottom:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <span style="font-size:0.8rem;font-weight:700;color:var(--text-primary);">Recent Activity</span>
+            <a href="{{ route('audit-logs') }}" style="font-size:0.75rem;color:var(--accent);">View all →</a>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+            @forelse($recent_audits as $audit)
+            @php
+                $ac = ['create'=>'badge-success','update'=>'badge-warning','delete'=>'badge-danger'];
+                $ai = ['create'=>'✦','update'=>'✎','delete'=>'✕'];
+                $tl = ucfirst(str_replace('_',' ',rtrim($audit->table_name,'s')));
+            @endphp
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--background);border-radius:8px;border:1px solid var(--border);">
+                <span class="badge {{ $ac[$audit->action]??'badge-primary' }}" style="min-width:52px;text-align:center;font-size:0.65rem;">{{ $ai[$audit->action]??'' }} {{ ucfirst($audit->action) }}</span>
                 <div style="flex:1;min-width:0;">
-                    <div style="font-size:0.875rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                        {{ $tableLabel }}
-                        @if($audit->subject_name)
-                            — <span style="color:var(--text-primary);">{{ $audit->subject_name }}</span>
-                        @else
-                            <span style="color:var(--text-secondary);">#{{ $audit->record_id }}</span>
-                        @endif
+                    <div style="font-size:0.8rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        {{ $tl }}@if($audit->subject_name) — {{ $audit->subject_name }}@else <span style="color:var(--text-muted);">#{{ $audit->record_id }}</span>@endif
                     </div>
-                    <div style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">
-                        by <strong>{{ $audit->user_name ?? 'Unknown' }}</strong>
-                        · {{ \Carbon\Carbon::parse($audit->created_at)->diffForHumans() }}
-                        @if($audit->ip_address)· {{ $audit->ip_address }}@endif
-                    </div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);">{{ $audit->user_name ?? 'Unknown' }} · {{ \Carbon\Carbon::parse($audit->created_at)->diffForHumans() }}</div>
                 </div>
-                @if($audit->table_name === 'records' && $audit->action !== 'delete')
-                    <a href="{{ route('records.show', $audit->record_id) }}" style="font-size:0.75rem;color:var(--accent);white-space:nowrap;">View →</a>
+                @if($audit->table_name==='records' && $audit->action!=='delete')
+                <a href="{{ route('records.show',$audit->record_id) }}" style="font-size:0.7rem;color:var(--accent);white-space:nowrap;flex-shrink:0;">View →</a>
                 @endif
             </div>
-        @empty
-            <div class="empty-state" style="padding:24px;">
-                <div class="empty-state-icon">🔍</div>
-                <div class="empty-state-title">No recent activity</div>
-            </div>
-        @endforelse
+            @empty
+            <p style="font-size:0.8rem;color:var(--text-muted);text-align:center;padding:12px 0;">No recent activity.</p>
+            @endforelse
+        </div>
     </div>
 </div>
 

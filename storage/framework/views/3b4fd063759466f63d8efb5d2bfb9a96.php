@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -98,9 +98,9 @@
             min-height: 100vh;
         }
 
-        /* Enhanced Modern Sidebar */
+        /* Sidebar */
         .sidebar {
-            width: 280px;
+            width: 240px;
             background: linear-gradient(180deg, var(--sidebar-top) 0%, var(--sidebar-bottom) 100%);
             color: white;
             display: flex;
@@ -110,186 +110,160 @@
             left: 0;
             top: 0;
             z-index: 1000;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 2px 0 16px rgba(0, 0, 0, 0.12);
         }
 
-        .sidebar-header {
-            padding: 28px 24px;
+        .sidebar-logo {
+            padding: 6px 8px 4px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .brand {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: white;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            transition: all 0.2s ease;
-        }
-
-        .brand:hover {
-            transform: translateX(2px);
-        }
-
-        .brand-icon {
-            width: 40px;
-            height: 40px;
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
-            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 700;
-            font-size: 1.1rem;
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
             flex-shrink: 0;
-            overflow: hidden;
         }
 
-        .brand-text {
+        .sidebar-logo a {
             display: flex;
-            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.95;
+            transition: opacity 0.2s ease;
         }
 
-        .brand-name {
-            font-size: 1.1rem;
-            font-weight: 800;
-            line-height: 1.2;
-            letter-spacing: -0.01em;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 170px;
-            background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .brand-tagline {
-            font-size: 0.75rem;
-            opacity: 0.6;
-            line-height: 1;
-            font-weight: 500;
-            letter-spacing: 0.025em;
-        }
+        .sidebar-logo a:hover { opacity: 1; }
 
         .sidebar-nav {
             flex: 1;
-            padding: 24px 0;
+            padding: 12px 0;
             overflow-y: auto;
             overflow-x: hidden;
         }
 
-        .sidebar-nav::-webkit-scrollbar {
-            width: 4px;
+        .sidebar-nav::-webkit-scrollbar { width: 3px; }
+        .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+        .sidebar-footer {
+            padding: 12px 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            flex-shrink: 0;
         }
 
-        .sidebar-nav::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.05);
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: background 0.2s ease;
         }
 
-        .sidebar-nav::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 2px;
+        .sidebar-user:hover { background: rgba(255,255,255,0.08); }
+
+        .sidebar-user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .sidebar-user-name {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.95);
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-user-role {
+            font-size: 0.6875rem;
+            color: rgba(255,255,255,0.45);
+            line-height: 1;
+            margin-top: 2px;
         }
 
         .nav-section {
-            margin-bottom: 32px;
+            margin-bottom: 4px;
         }
 
         .nav-title {
-            padding: 0 24px 12px;
-            font-size: 0.625rem;
+            padding: 12px 20px 4px;
+            font-size: 0.6rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.1em;
-            opacity: 0.4;
-            color: #94a3b8;
+            color: rgba(255,255,255,0.35);
         }
 
         .nav-link {
             display: flex;
             align-items: center;
-            gap: 14px;
-            padding: 14px 24px;
-            color: rgba(255, 255, 255, 0.7);
+            gap: 10px;
+            padding: 8px 10px;
+            color: rgba(255, 255, 255, 0.65);
             text-decoration: none;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.15s ease;
             position: relative;
-            margin: 2px 12px;
-            border-radius: 10px;
+            margin: 1px 8px;
+            border-radius: 7px;
             font-weight: 500;
-            font-size: 0.875rem;
+            font-size: 0.8125rem;
         }
 
         .nav-link:hover {
             background: rgba(255, 255, 255, 0.08);
-            color: white;
-            transform: translateX(4px);
+            color: rgba(255,255,255,0.95);
         }
 
         .nav-link.active {
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+            background: rgba(255,255,255,0.12);
             color: white;
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-            transform: translateX(4px);
-        }
-
-        .nav-link.active::before {
-            content: '';
-            position: absolute;
-            left: -12px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 4px;
-            height: 24px;
-            background: white;
-            border-radius: 2px;
-            box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+            border-left: 2px solid var(--accent);
+            padding-left: 8px;
         }
 
         .nav-icon {
-            width: 20px;
-            height: 20px;
+            width: 18px;
+            height: 18px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.1rem;
-            transition: all 0.2s ease;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+            opacity: 0.8;
         }
 
-        .nav-link:hover .nav-icon {
-            transform: scale(1.1);
-        }
+        .nav-link.active .nav-icon,
+        .nav-link:hover .nav-icon { opacity: 1; }
 
-        .nav-link.active .nav-icon {
-            transform: scale(1.15);
-        }
-
-        /* Nav Item Badge */
         .nav-badge {
             margin-left: auto;
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 0.625rem;
+            background: rgba(255, 255, 255, 0.12);
+            color: rgba(255,255,255,0.7);
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-size: 0.6rem;
             font-weight: 600;
+            letter-spacing: 0.03em;
         }
 
         .nav-link.active .nav-badge {
-            background: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .nav-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.06);
+            margin: 4px 18px;
         }
 
         /* Main Content */
         .main-content {
             flex: 1;
-            margin-left: 280px;
+            margin-left: 240px;
             display: flex;
             flex-direction: column;
             min-height: 100vh;
@@ -299,42 +273,70 @@
         .header {
             background: var(--surface);
             border-bottom: 1px solid var(--border);
-            padding: 16px 24px;
+            padding: 0 20px;
+            height: 56px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             position: sticky;
             top: 0;
             z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
-
         .header-left {
             display: flex;
             align-items: center;
             gap: 16px;
         }
 
-        .page-title {
-            font-size: 1.5rem;
-            font-weight: 600;
+        .org-branding {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .org-info {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .org-name {
+            font-size: 0.8125rem;
+            font-weight: 700;
             color: var(--text-primary);
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+
+        .org-tagline {
+            font-size: 0.6875rem;
+            color: var(--text-muted);
+            line-height: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
         }
 
         .header-right {
             display: flex;
             align-items: center;
-            gap: 16px;
         }
 
         .user-menu {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
         }
 
         .user-avatar {
-            width: 36px;
-            height: 36px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             background: var(--accent);
             color: white;
@@ -342,31 +344,33 @@
             align-items: center;
             justify-content: center;
             font-weight: 600;
-            font-size: 0.875rem;
+            font-size: 0.8125rem;
+            flex-shrink: 0;
         }
 
         .user-info {
             display: flex;
             flex-direction: column;
+            gap: 2px;
         }
 
         .user-name {
-            font-size: 0.875rem;
+            font-size: 0.8125rem;
             font-weight: 600;
             color: var(--text-primary);
+            line-height: 1.2;
         }
 
         .user-role {
-            font-size: 0.75rem;
+            font-size: 0.6875rem;
             color: var(--text-muted);
+            line-height: 1;
         }
 
         /* Content Area */
         .content {
             flex: 1;
             padding: 24px;
-            max-width: 1400px;
-            margin: 0 auto;
             width: 100%;
         }
 
@@ -1170,7 +1174,11 @@
         @media (max-width: 768px) {
             .sidebar {
                 transform: translateX(-100%);
-                width: 280px;
+                width: 240px;
+            }
+
+            .org-info {
+                display: none;
             }
 
             .sidebar.active {
@@ -1188,7 +1196,7 @@
             }
 
             .header {
-                padding: 12px 16px;
+                padding: 0 16px;
             }
 
             .content {
@@ -1290,28 +1298,27 @@
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <a href="<?php echo e(route('dashboard')); ?>" class="brand">
-                    <div class="brand-icon">
-                        <?php if(!empty(optional(auth()->user()->tenant)->settings['logo_path'])): ?>
-                            <img src="<?php echo e(asset(auth()->user()->tenant->settings['logo_path'])); ?>"
-                                 style="width:100%;height:100%;object-fit:contain;border-radius:10px;">
-                        <?php elseif(config('branding.logo_icon_url')): ?>
-                            <img src="<?php echo e(config('branding.logo_icon_url')); ?>"
-                                 style="width:100%;height:100%;object-fit:contain;">
-                        <?php else: ?>
-                            <?php echo e(isset($currentTenant) && isset($currentTenant->settings['org_name']) ? substr($currentTenant->settings['org_name'], 0, 1) : substr(config('branding.app_name'), 0, 1)); ?>
-
-                        <?php endif; ?>
-                    </div>
-                    <div class="brand-text">
-                        <div class="brand-name"><?php echo e(isset($currentTenant) && isset($currentTenant->settings['org_name']) ? $currentTenant->settings['org_name'] : (auth()->check() && !empty(optional(auth()->user()->tenant)->settings['org_name']) ? auth()->user()->tenant->settings['org_name'] : config('branding.app_name'))); ?></div>
-                        <div class="brand-tagline"><?php echo e(isset($currentTenant) && isset($currentTenant->settings['org_tagline']) ? $currentTenant->settings['org_tagline'] : (auth()->check() && !empty(optional(auth()->user()->tenant)->settings['org_tagline']) ? auth()->user()->tenant->settings['org_tagline'] : config('branding.tagline'))); ?></div>
-                    </div>
+            <div style="padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
+                <a href="<?php echo e(route('dashboard')); ?>" style="display:flex;align-items:center;justify-content:center;">
+                    <img src="/images/recap-logo.svg" alt="RECAP" style="height:136px;width:auto;display:block;">
                 </a>
             </div>
 
             <nav class="sidebar-nav">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                 <div class="nav-section">
                     <div class="nav-title">Main</div>
                     <a href="<?php echo e(route('dashboard')); ?>" class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active' : ''); ?>">
@@ -1547,13 +1554,32 @@
                             <line x1="3" y1="18" x2="21" y2="18"/>
                         </svg>
                     </button>
-                    <h1 class="page-title"><?php echo $__env->yieldContent('title', 'Dashboard'); ?></h1>
+                    <a href="<?php echo e(route('dashboard')); ?>" class="org-branding">
+                        <?php if(!empty(optional(auth()->user()->tenant)->settings['logo_path'])): ?>
+                            <img src="<?php echo e(asset(auth()->user()->tenant->settings['logo_path'])); ?>" style="height:32px;width:auto;object-fit:contain;border-radius:4px;flex-shrink:0;">
+                        <?php elseif(config('branding.logo_icon_url')): ?>
+                            <img src="<?php echo e(config('branding.logo_icon_url')); ?>" style="height:32px;width:auto;object-fit:contain;flex-shrink:0;">
+                        <?php endif; ?>
+                        <div class="org-info">
+                            <div class="org-name"><?php echo e(auth()->check() && !empty(optional(auth()->user()->tenant)->settings['org_name']) ? auth()->user()->tenant->settings['org_name'] : config('branding.app_name')); ?></div>
+                            <div class="org-tagline"><?php echo e(auth()->check() && !empty(optional(auth()->user()->tenant)->settings['org_tagline']) ? auth()->user()->tenant->settings['org_tagline'] : config('branding.tagline')); ?></div>
+                        </div>
+                    </a>
                 </div>
                 <div class="header-right">
+                    <?php if(session('impersonating_as')): ?>
+                        <div style="display:flex;align-items:center;gap:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:4px 10px;margin-right:8px;font-size:0.75rem;color:var(--warning);font-weight:600;">
+                            <span>&#x26A0; Impersonating</span>
+                            <form method="POST" action="<?php echo e(route('superadmin.stop-impersonating')); ?>" style="display:inline;margin:0;">
+                                <?php echo csrf_field(); ?>
+                                <button type="submit" style="background:none;border:none;color:var(--warning);font-size:0.75rem;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;">Stop</button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
                     <div class="user-menu">
                         <?php if (isset($component)) { $__componentOriginal7cfd8f8baef738949d4b6a5e8528bcb4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal7cfd8f8baef738949d4b6a5e8528bcb4 = $attributes; } ?>
-<?php $component = App\View\Components\Avatar::resolve(['user' => auth()->user(),'size' => 36] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = App\View\Components\Avatar::resolve(['user' => auth()->user(),'size' => 32] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('avatar'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
@@ -1576,9 +1602,9 @@
                             <div class="user-role"><?php echo e(ucfirst(implode(', ', auth()->user()->roles ?? []))); ?></div>
                         </div>
                         <a href="<?php echo e(route('profile.edit')); ?>" class="btn btn-ghost btn-sm">Profile</a>
-                        <form method="POST" action="<?php echo e(route('logout')); ?>" style="display: inline;">
+                        <form method="POST" action="<?php echo e(route('logout')); ?>" style="display:inline;margin:0;">
                             <?php echo csrf_field(); ?>
-                            <button type="submit" class="btn btn-ghost">Logout</button>
+                            <button type="submit" class="btn btn-ghost btn-sm">Logout</button>
                         </form>
                     </div>
                 </div>

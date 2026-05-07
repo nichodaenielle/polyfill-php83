@@ -6,9 +6,11 @@
 {{-- jsQR fallback for browsers without BarcodeDetector (Firefox, Brave, Safari) --}}
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <div class="scanner-container">
-    <div class="scanner-header">
-        <h1 class="page-title">QR/Barcode Scanner</h1>
-        <p class="page-subtitle">Scan an ID to mark attendance</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+        <div>
+            <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">QR/Barcode Scanner</h1>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Scan an ID to mark attendance</p>
+        </div>
     </div>
 
     {{-- Event selector --}}

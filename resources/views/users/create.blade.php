@@ -1,71 +1,59 @@
 @extends('layouts.app')
-
 @section('title', 'Add User')
-
 @section('content')
-<div style="max-width:700px;margin:0 auto;">
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+<div style="max-width:560px;margin:0 auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
         <div>
-            <h1 style="font-size:1.75rem;font-weight:700;">Add User</h1>
-            <p style="color:var(--text-secondary);margin-top:4px;">Create a new user in your organization</p>
+            <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Add User</h1>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Create a new user in your organization</p>
         </div>
-        <a href="{{ route('users.index') }}" class="btn btn-secondary">← Back</a>
+        <a href="{{ route('users.index') }}" class="btn btn-secondary btn-sm">← Back</a>
     </div>
 
-    <div class="card">
+    <div class="card" style="padding:20px;">
         @if($errors->any())
-            <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:14px 16px;border-radius:8px;margin-bottom:20px;">
-                <ul style="margin:0;padding-left:16px;">
-                    @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-                </ul>
-            </div>
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:10px 14px;margin-bottom:16px;">
+            <ul style="margin:0;padding-left:16px;font-size:0.8rem;color:var(--danger);">
+                @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
+            </ul>
+        </div>
         @endif
 
         <form method="POST" action="{{ route('users.store') }}">
             @csrf
-            <div style="display:flex;flex-direction:column;gap:16px;">
-
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="name">Full Name *</label>
-                    <input type="text" id="name" name="name" class="form-input"
-                           value="{{ old('name') }}" required>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                    <label class="lbl">Full Name *</label>
+                    <input type="text" name="name" value="{{ old('name') }}" required class="inp">
                 </div>
-
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="email">Email Address *</label>
-                    <input type="email" id="email" name="email" class="form-input"
-                           value="{{ old('email') }}" required>
+                <div>
+                    <label class="lbl">Email Address *</label>
+                    <input type="email" name="email" value="{{ old('email') }}" required class="inp">
                 </div>
-
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="password">Password *</label>
-                    <input type="password" id="password" name="password" class="form-input"
-                           placeholder="Minimum 8 characters" required>
+                <div>
+                    <label class="lbl">Password *</label>
+                    <input type="password" name="password" class="inp" placeholder="Minimum 8 characters" required>
                 </div>
-
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <label class="form-label" for="password_confirmation">Confirm Password *</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation"
-                           class="form-input" required>
+                <div>
+                    <label class="lbl">Confirm Password *</label>
+                    <input type="password" name="password_confirmation" class="inp" required>
                 </div>
-
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                    <label class="form-label">Role(s) *</label>
-                    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                <div>
+                    <label class="lbl">Role(s) *</label>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;">
                         @foreach($roles as $role)
-                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.875rem;">
-                                <input type="checkbox" name="roles[]" value="{{ $role }}"
-                                       {{ in_array($role, old('roles', [])) ? 'checked' : '' }}>
-                                {{ ucfirst($role) }}
-                            </label>
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.82rem;">
+                            <input type="checkbox" name="roles[]" value="{{ $role }}"
+                                   {{ in_array($role, old('roles', [])) ? 'checked' : '' }}>
+                            {{ ucfirst($role) }}
+                        </label>
                         @endforeach
                     </div>
                 </div>
-
-                <div style="display:flex;gap:12px;margin-top:8px;">
-                    <button type="submit" class="btn btn-primary">Create User</button>
-                    <a href="{{ route('users.index') }}" class="btn btn-secondary">Cancel</a>
+                <div style="display:flex;gap:8px;margin-top:4px;">
+                    <button type="submit" class="btn btn-primary btn-sm">Create User</button>
+                    <a href="{{ route('users.index') }}" class="btn btn-secondary btn-sm">Cancel</a>
                 </div>
             </div>
         </form>
@@ -73,20 +61,8 @@
 </div>
 
 <style>
-.form-input {
-    padding: 10px 14px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.875rem;
-    font-family: inherit;
-    background: var(--surface);
-    width: 100%;
-}
-.form-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
-}
-.form-label { font-size: 0.875rem; font-weight: 500; color: var(--text-primary); }
+.lbl { font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px; }
+.inp { width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:0.82rem;font-family:inherit;background:var(--surface);color:var(--text-primary);transition:border-color 0.15s; }
+.inp:focus { outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.1); }
 </style>
 @endsection

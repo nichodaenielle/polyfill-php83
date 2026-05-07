@@ -29,4 +29,10 @@ class AuditLog extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function dynamicValues()
+    {
+        return $this->morphMany(DynamicEntityValue::class, 'entity');
+    }
 }
+

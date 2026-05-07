@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ class AuditLogController extends Controller
         $tenantId = Auth::user()->tenant_id;
         $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
 
-        $query = DB::table('audit_logs')
+        $query = AuditLog::with(['dynamicValues.dynamicField'])
             ->leftJoin('users', 'audit_logs.user_id', '=', 'users.id')
             ->where('audit_logs.tenant_id', $tenantId)
             ->select('audit_logs.*', 'users.name as user_name');
@@ -25,6 +26,9 @@ class AuditLogController extends Controller
         $auditLogs = $query->latest('audit_logs.created_at')->paginate($perPage)->withQueryString();
         $tables    = DB::table('audit_logs')->where('tenant_id', $tenantId)->distinct()->pluck('table_name');
 
-        return view('audit-logs', compact('auditLogs', 'perPage', 'tables'));
+        $tableSlug     = 'audit-logs';
+        $categories    = [];
+        $dynamicFields = collect();
+        return view('audit-logs', compact('auditLogs', 'perPage', 'tables', 'tableSlug', 'categories', 'dynamicFields'));
     }
 }

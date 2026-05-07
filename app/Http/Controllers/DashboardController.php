@@ -46,7 +46,7 @@ class DashboardController extends Controller
             'events'     => DB::table('events')->where('tenant_id', $tenantId)->count(),
             'active_events' => DB::table('events')->where('tenant_id', $tenantId)->where('status', 'active')->count(),
             'attendance' => DB::table('attendance')->where('tenant_id', $tenantId)->count(),
-            'reports'    => DB::table('reports')->where('tenant_id', $tenantId)->count(),
+            'departments' => DB::table('departments')->where('tenant_id', $tenantId)->count(),
         ];
 
         // Today in tenant timezone
@@ -62,13 +62,7 @@ class DashboardController extends Controller
                 ->whereBetween('created_at', [$todayStart, $todayEnd])->where('status', 'late')->count(),
         ];
 
-        // Attendance rate this week
-        $weekStart = now()->startOfWeek();
-        $weekTotal = DB::table('attendance')->where('tenant_id', $tenantId)->where('created_at', '>=', $weekStart)->count();
-        $weekPresent = DB::table('attendance')->where('tenant_id', $tenantId)->where('created_at', '>=', $weekStart)->where('status', 'present')->count();
-        $data['week_rate'] = $weekTotal > 0 ? round(($weekPresent / $weekTotal) * 100) : null;
-
-        $data['upcoming_events'] = DB::table('events')
+$data['upcoming_events'] = DB::table('events')
             ->where('tenant_id', $tenantId)
             ->where('start_date', '>', now())
             ->whereIn('status', ['active', 'upcoming'])
@@ -83,7 +77,7 @@ class DashboardController extends Controller
                 'audit_logs.record_id', 'audit_logs.new_values', 'audit_logs.ip_address',
                 'audit_logs.created_at', 'users.name as user_name')
             ->latest('audit_logs.created_at')
-            ->limit(8)
+            ->limit(4)
             ->get()
             ->map(function ($log) {
                 $values = json_decode($log->new_values, true);

@@ -1,99 +1,72 @@
 @extends('layouts.app')
-
-@section('title', 'Staff Dashboard')
-
+@section('title', 'Dashboard')
 @section('content')
 
-{{-- Stats --}}
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon primary">📅</div></div>
-        <div class="stat-value">{{ $recent_events->count() }}</div>
-        <div class="stat-label">Active Events</div>
+{{-- Header --}}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+    <div>
+        <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Dashboard</h1>
+        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">{{ now()->format('l, M d, Y') }}</p>
     </div>
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon success">✓</div></div>
-        <div class="stat-value">{{ $attendance_summary['today_marked'] }}</div>
-        <div class="stat-label">Marked Today</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-header"><div class="stat-icon warning">📋</div></div>
-        <div class="stat-value">{{ $attendance_summary['total_marked'] }}</div>
-        <div class="stat-label">Total Marked</div>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ route('scanner') }}" class="btn btn-secondary btn-sm">📷 Scanner</a>
+        <a href="{{ route('attendance.create') }}" class="btn btn-primary btn-sm">+ Mark Attendance</a>
     </div>
 </div>
 
-{{-- Quick Actions --}}
-<div class="card">
-    <div class="card-header">
-        <h3 class="card-title">Quick Actions</h3>
+{{-- Stats strip --}}
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
+    @foreach([
+        ['📅',$recent_events->count(),'Active Events','primary'],
+        ['✓',$attendance_summary['today_marked'],'Marked Today','success'],
+        ['📋',$attendance_summary['total_marked'],'Total Marked','warning'],
+    ] as [$icon,$val,$label,$color])
+    <div class="stat-card" style="padding:16px;margin-bottom:0;">
+        <div style="font-size:1.1rem;margin-bottom:6px;">{{ $icon }}</div>
+        <div style="font-size:1.4rem;font-weight:700;line-height:1;color:var(--text-primary);">{{ $val }}</div>
+        <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:3px;">{{ $label }}</div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
-        <a href="{{ route('attendance.create') }}" class="link-card">
-            <div class="link-card-icon">✓</div>
-            <div class="link-card-content">
-                <div class="link-card-title">Mark Attendance</div>
-                <div class="link-card-description">Record attendance for events</div>
-            </div>
-            <div class="link-card-arrow">→</div>
-        </a>
-        <a href="{{ route('scanner') }}" class="link-card">
-            <div class="link-card-icon">📷</div>
-            <div class="link-card-content">
-                <div class="link-card-title">Scanner</div>
-                <div class="link-card-description">Quick QR/barcode check-in</div>
-            </div>
-            <div class="link-card-arrow">→</div>
-        </a>
-        <a href="{{ route('events.index') }}" class="link-card">
-            <div class="link-card-icon">📅</div>
-            <div class="link-card-content">
-                <div class="link-card-title">View Events</div>
-                <div class="link-card-description">See all scheduled events</div>
-            </div>
-            <div class="link-card-arrow">→</div>
-        </a>
-        <a href="{{ route('reports.index') }}" class="link-card">
-            <div class="link-card-icon">📊</div>
-            <div class="link-card-content">
-                <div class="link-card-title">View Reports</div>
-                <div class="link-card-description">Access generated reports</div>
-            </div>
-            <div class="link-card-arrow">→</div>
-        </a>
-    </div>
+    @endforeach
 </div>
 
-{{-- Recent Events --}}
-<div class="card">
-    <div class="card-header">
-        <div>
-            <h3 class="card-title">Recent Events</h3>
-            <p class="card-subtitle">Latest scheduled activities</p>
+{{-- Quick actions + Events --}}
+<div style="display:grid;grid-template-columns:220px 1fr;gap:16px;">
+
+    <div class="card" style="padding:16px;margin-bottom:0;">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--text-primary);margin-bottom:12px;">Quick Actions</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+            @foreach([
+                [route('attendance.create'),'✓','Mark Attendance'],
+                [route('scanner'),'📷','Scanner'],
+                [route('records.index'),'📋','Records'],
+                [route('events.index'),'📅','Events'],
+                [route('reports.index'),'📊','Reports'],
+            ] as [$url,$icon,$label])
+            <a href="{{ $url }}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--background);border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text-primary);font-size:0.8rem;font-weight:500;transition:all 0.15s;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-primary)'">
+                <span>{{ $icon }}</span><span>{{ $label }}</span>
+            </a>
+            @endforeach
         </div>
-        <a href="{{ route('events.index') }}" class="btn btn-ghost btn-sm">View All →</a>
     </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-        @forelse($recent_events as $event)
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--background);border-radius:10px;border:1px solid var(--border);">
-                <div>
-                    <div style="font-weight:600;font-size:0.875rem;">{{ $event->name }}</div>
-                    <div style="font-size:0.75rem;color:var(--text-secondary);">{{ \Illuminate\Support\Carbon::parse($event->start_date)->format('M d, Y · h:i A') }}</div>
-                    @if($event->description)
-                        <div style="font-size:0.75rem;color:var(--text-muted);font-style:italic;margin-top:2px;">{{ mb_strimwidth($event->description, 0, 60, '…') }}</div>
-                    @endif
+
+    <div class="card" style="padding:16px;margin-bottom:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <span style="font-size:0.8rem;font-weight:700;color:var(--text-primary);">Active Events</span>
+            <a href="{{ route('events.index') }}" style="font-size:0.75rem;color:var(--accent);">View all →</a>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+            @forelse($recent_events as $event)
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--background);border-radius:8px;border:1px solid var(--border);">
+                <div style="min-width:0;">
+                    <div style="font-size:0.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $event->name }}</div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);">{{ \Carbon\Carbon::parse($event->start_date)->format('M d, Y · h:i A') }}</div>
                 </div>
-                <span class="badge {{ $event->status === 'active' ? 'badge-success' : ($event->status === 'upcoming' ? 'badge-primary' : 'badge-warning') }}">
-                    {{ ucfirst($event->status) }}
-                </span>
+                <span class="badge {{ $event->status==='active'?'badge-success':($event->status==='upcoming'?'badge-primary':'badge-warning') }}" style="margin-left:8px;flex-shrink:0;">{{ ucfirst($event->status) }}</span>
             </div>
-        @empty
-            <div class="empty-state" style="padding:24px;">
-                <div class="empty-state-icon">📅</div>
-                <div class="empty-state-title">No events scheduled</div>
-                <div class="empty-state-description">Events will appear here once created</div>
-            </div>
-        @endforelse
+            @empty
+            <p style="font-size:0.8rem;color:var(--text-muted);text-align:center;padding:12px 0;">No events scheduled.</p>
+            @endforelse
+        </div>
     </div>
 </div>
 

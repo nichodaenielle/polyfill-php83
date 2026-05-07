@@ -26,11 +26,16 @@ class ReportController extends Controller
 
         $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
         $reports  = Report::where('tenant_id', $tenantId)
+            ->with(['dynamicValues.dynamicField'])
             ->orderByDesc('created_at')
             ->paginate($perPage)
             ->withQueryString();
-        return view('reports.index', compact('reports', 'perPage'));
+        $tableSlug     = 'reports';
+        $categories    = [];
+        $dynamicFields = collect();
+        return view('reports.index', compact('reports', 'perPage', 'tableSlug', 'categories', 'dynamicFields'));
     }
+
 
     public function create()
     {
@@ -63,12 +68,20 @@ class ReportController extends Controller
             'date_to'   => $request->date_to,
         ]);
 
+        $data = $this->generateReportData($request->type, $filters, $tenantId);
+
+        if (empty($data)) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['type' => 'No data found for the selected filters. Try adjusting your criteria.']);
+        }
+
         $report = Report::create([
             'tenant_id'  => $tenantId,
             'name'       => $request->name,
             'type'       => $request->type,
             'filters'    => $filters ?: null,
-            'data'       => $this->generateReportData($request->type, $filters, $tenantId),
+            'data'       => $data,
             'created_by' => Auth::id(),
         ]);
 
@@ -224,7 +237,6 @@ class ReportController extends Controller
                     ->join('records', 'attendance.record_id', '=', 'records.id')
                     ->where('attendance.tenant_id', $tenantId)
                     ->select(array_filter([
-                        'attendance.id',
                         DB::raw('COALESCE(events.name, "(No Event)") as event_name'),
                         $hasMode ? DB::raw('COALESCE(events.attendance_mode, "single") as attendance_mode') : null,
                         'records.name as record_name',
@@ -251,7 +263,7 @@ class ReportController extends Controller
                 $query = DB::table('events')
                     ->where('tenant_id', $tenantId)
                     ->select(array_filter([
-                        'id', 'name', 'type',
+                        'name', 'type',
                         $hasMode ? 'attendance_mode' : null,
                         'start_date', 'end_date', 'status', 'created_at',
                     ]));
@@ -268,7 +280,7 @@ class ReportController extends Controller
             case 'record':
                 $query = DB::table('records')
                     ->where('tenant_id', $tenantId)
-                    ->select('id', 'name', 'type', 'qr_code', 'created_at');
+                    ->select('name', 'type', 'qr_code', 'created_at');
 
                 if (!empty($filters['type']))      $query->where('type', $filters['type']);
                 if (!empty($filters['date_from'])) {

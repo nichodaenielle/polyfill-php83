@@ -25,4 +25,10 @@ class Report extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    public function dynamicValues()
+    {
+        return $this->morphMany(DynamicEntityValue::class, 'entity');
+    }
 }
+

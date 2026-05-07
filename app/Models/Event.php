@@ -46,4 +46,10 @@ class Event extends Model
     {
         return $this->hasMany(Attendance::class);
     }
+
+    public function dynamicValues()
+    {
+        return $this->morphMany(DynamicEntityValue::class, 'entity');
+    }
 }
+

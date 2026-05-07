@@ -1,70 +1,36 @@
-<?php
+# DYNAMIC COLUMN TOGGLES IMPLEMENTATION PLAN
 
-namespace Database\Seeders;
+## Overview
+Implement per-table dynamic column visibility toggles using existing DynamicField system.
+Progress: [19/19] steps complete
 
-use App\Models\Department;
-use App\Models\Subject;
-use App\Models\User;
-use App\Models\Record;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+## Step-by-Step Implementation
 
-class DepartmentSeeder extends Seeder
-{
-    public function run(): void
-    {
-        // Assume tenant_id = 1 (local tenant from samples)
-        $tenantId = 1;
+### Phase 1: Database & Models [3/3]
+- [x] 1. Create `app/Models/DynamicEntityValue.php` (polymorphic model)
+- [x] 2. Create migration `database/migrations/2026_05_08_000001_create_dynamic_entity_values_table.php`
+- [x] 3. Create data migration `database/migrations/2026_05_08_000002_migrate_record_field_values_to_dynamic_entity_values.php`
 
-        // Create Department
-        $csDept = Department::firstOrCreate([
-            'tenant_id' => $tenantId,
-            'code' => 'CS',
-            'name' => 'Computer Science',
-            'description' => 'Computer Science Department',
-        ]);
+### Phase 2: Relationships & API [3/3]
+- [x] 4. Add `dynamicValues()` relationship to Record/Attendance/Event/Report/AuditLog models
+- [x] 5. Add `apiDynamicFields(Request $request)` to ConfigurationController.php
+- [x] 6. Add routes/api.php entry for `/api/dynamic-fields` → ConfigurationController@apiDynamicFields
 
-        $mathDept = Department::firstOrCreate([
-            'tenant_id' => $tenantId,
-            'code' => 'MATH',
-            'name' => 'Mathematics',
-            'description' => 'Mathematics Department',
-        ]);
+### Phase 3: Backend Data Prep [5/5]
+- [x] 7. RecordController::index() - eager load dynamicValues, pass $tableSlug='records', $categories=['student','staff','general']
+- [x] 8. AttendanceController::index() - ^ ($tableSlug='attendance', $categories=['general'])
+- [x] 9. EventController::index() - ^ ($tableSlug='events', $categories=['general'])
+- [x] 10. ReportController::index() - ^ ($tableSlug='reports', $categories=['general'])
+- [x] 11. AuditLogController::index() - ^ ($tableSlug='audit-logs', $categories=['general']) — fixed double-query bug, added AuditLog import
 
-        // Subjects
-        $algorithms = $csDept->subjects()->firstOrCreate([
-            'tenant_id' => $tenantId,
-            'code' => 'CS101',
-            'name' => 'Algorithms',
-            'credits' => 4,
-            'semester' => 'Fall',
-        ]);
+### Phase 4: Frontend [6/6]
+- [x] 12. layouts/app.blade.php - Add global CSS + columnToggleJS() function — fixed orphaned duplicate code block (caused SyntaxError + initDynamicColumns not a function)
+- [x] 13. resources/views/records.blade.php - thead toggle col + tbody dynamic <td>s + JS init('records')
+- [x] 14. attendance/index.blade.php - ^ init('attendance') — moved to @push('scripts'), window. prefix
+- [x] 15. events/index.blade.php - ^ init('events') — added dynamic cols + @push('scripts') init
+- [x] 16. reports/index.blade.php - ^ init('reports') — moved to @push('scripts'), window. prefix
+- [x] 17. audit-logs.blade.php - ^ init('audit-logs') — moved to @push('scripts'), window. prefix
 
-        $calculus = $mathDept->subjects()->firstOrCreate([
-            'tenant_id' => $tenantId,
-            'code' => 'MATH201',
-            'name' => 'Calculus II',
-            'credits' => 3,
-            'semester' => 'Spring',
-        ]);
-
-        // Assign teacher (sample teacher@local.test)
-        $teacher = User::where('email', 'teacher@local.test')->first();
-        if ($teacher) {
-            $teacher->subjects()->attach($algorithms->id);
-            $teacher->subjects()->attach($calculus->id);
-        }
-
-        // Sample student enrollment
-        $studentRecord = Record::where('type', 'student')->first();
-        if ($studentRecord && $teacher) {
-            StudentSubjectAssignment::firstOrCreate([
-                'student_record_id' => $studentRecord->id,
-                'subject_id' => $algorithms->id,
-                'teacher_id' => $teacher->id,
-                'status' => 'enrolled',
-            ]);
-        }
-    }
-}
-
+### Phase 5: Deployment & Test [2/2]
+- [x] 18. Run `php artisan migrate`
+- [x] 19. Test: Add field in config → verify toggles/values in all tables

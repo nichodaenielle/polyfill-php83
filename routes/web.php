@@ -87,6 +87,9 @@ Route::middleware('auth')->group(function () {
         return response()->json($rows);
     });
 
+    // Dynamic fields API — used by column toggle JS (session auth)
+    Route::get('/api/dynamic-fields', [\App\Http\Controllers\ConfigurationController::class, 'apiDynamicFields'])->name('api.dynamic-fields');
+
     // Admin-only routes
     Route::middleware('role:admin')->group(function () {
         // Fix 1.1 — invite routes BEFORE resource to prevent {user} wildcard swallowing /invite

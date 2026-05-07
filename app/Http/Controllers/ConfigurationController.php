@@ -359,4 +359,44 @@ class ConfigurationController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * API endpoint for table column toggles
+     * ?category=student&active=1
+     */
+    public function apiDynamicFields(Request $request)
+    {
+        try {
+            if (!Auth::check()) {
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+
+            $tenantId = Auth::user()->tenant_id;
+            if (!$tenantId) {
+                return response()->json([]);
+            }
+
+            $query = DynamicField::forTenant($tenantId)
+                ->select('id', 'name', 'label', 'type', 'category', 'active', 'sort_order')
+                ->orderBy('category')
+                ->orderBy('sort_order');
+
+            if (!$request->boolean('include_inactive', false)) {
+                $query->active();
+            }
+
+            $category = $request->get('category');
+            if ($category) {
+                $query->forCategory($category);
+            }
+
+            $fields = $query->get();
+
+            return response()->json($fields);
+        } catch (\Exception $e) {
+            \Log::error('API dynamic fields error: ' . $e->getMessage());
+            return response()->json(['error' => 'Server error'], 500);
+        }
+    }
 }
+

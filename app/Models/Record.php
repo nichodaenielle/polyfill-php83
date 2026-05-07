@@ -35,8 +35,14 @@ class Record extends Model
         return $this->hasMany(StudentSubjectAssignment::class, 'student_record_id');
     }
 
+    public function dynamicValues()
+    {
+        return $this->morphMany(DynamicEntityValue::class, 'entity');
+    }
+
     public function scopeStudents($query)
     {
         return $query->where('type', 'student');
     }
 }
+
