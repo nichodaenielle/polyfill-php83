@@ -4,24 +4,20 @@
 
 @section('content')
 <div class="config-container">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
         <div>
-            <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Configuration</h1>
-            <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Manage scanner settings and dynamic form fields</p>
+            <h1 style="font-size:1.125rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Configuration</h1>
+            <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">Scanner, fields, appearance &amp; localization</p>
         </div>
     </div>
 
     <div class="config-tabs">
         <nav class="tab-nav">
-            <button class="tab-btn active" data-tab="scanner">
-                <span>⚙️</span> Scanner Settings
-            </button>
-            <button class="tab-btn" data-tab="fields">
-                <span>📝</span> Dynamic Fields
-            </button>
-            <button class="tab-btn" data-tab="general">
-                <span>🔧</span> General Settings
-            </button>
+            <button class="tab-btn active" data-tab="scanner">⚙️ Scanner</button>
+            <button class="tab-btn" data-tab="fields">📝 Dynamic Fields</button>
+            <button class="tab-btn" data-tab="general">🌐 General</button>
+            <button class="tab-btn" data-tab="attendance-rules">📋 Attendance Rules</button>
+            <button class="tab-btn" data-tab="appearance">🎨 Appearance</button>
         </nav>
 
         <div class="tab-content">
@@ -29,13 +25,12 @@
             {{-- Scanner Settings Tab --}}
             <div class="tab-pane active" id="scanner-tab">
                 <div class="config-section">
-                    <h3 class="section-title">Scanner Configuration</h3>
                     <form id="scannerForm">
                         <div class="config-grid">
                             <div class="config-card">
                                 <div class="config-card-header">
                                     <h4 class="config-title">Scan Settings</h4>
-                                    <p class="config-description">Configure scanning parameters</p>
+                                    <p class="config-description">Scanning behaviour &amp; feedback</p>
                                 </div>
                                 <div class="config-form">
                                     <div class="form-group">
@@ -43,29 +38,32 @@
                                         <input type="number" name="config_scanner.interval" class="form-input" id="config_scanner.interval" value="2" min="1" max="10">
                                         <small class="form-help">Time between scan attempts</small>
                                     </div>
-                                    <div class="form-group">
-                                        <label class="form-label">Auto-submit</label>
+                                    <div class="toggle-row">
+                                        <div class="toggle-row-info">
+                                            <div class="toggle-row-label">Auto-submit</div>
+                                            <div class="toggle-row-help">Automatically submit after successful scan</div>
+                                        </div>
                                         <div class="toggle-switch">
                                             <input type="checkbox" name="config_scanner.auto_submit" id="config_scanner.auto_submit" checked>
                                             <label for="config_scanner.auto_submit" class="toggle-label"></label>
                                         </div>
-                                        <small class="form-help">Automatically submit after successful scan</small>
                                     </div>
-                                    <div class="form-group">
-                                        <label class="form-label">Sound Feedback</label>
+                                    <div class="toggle-row">
+                                        <div class="toggle-row-info">
+                                            <div class="toggle-row-label">Sound Feedback</div>
+                                            <div class="toggle-row-help">Play sound on successful scan</div>
+                                        </div>
                                         <div class="toggle-switch">
                                             <input type="checkbox" name="config_scanner.sound_feedback" id="config_scanner.sound_feedback" checked>
                                             <label for="config_scanner.sound_feedback" class="toggle-label"></label>
                                         </div>
-                                        <small class="form-help">Play sound on successful scan</small>
                                     </div>
                                 </div>
                             </div>
-
                             <div class="config-card">
                                 <div class="config-card-header">
                                     <h4 class="config-title">Camera Settings</h4>
-                                    <p class="config-description">Configure camera behavior</p>
+                                    <p class="config-description">Camera behaviour &amp; zoom</p>
                                 </div>
                                 <div class="config-form">
                                     <div class="form-group">
@@ -79,24 +77,18 @@
                                     <div class="form-group">
                                         <label class="form-label">Scan Timeout (seconds)</label>
                                         <input type="number" name="config_scanner.timeout" class="form-input" id="config_scanner.timeout" value="30" min="10" max="120">
-                                        <small class="form-help">Maximum time to wait for scan</small>
+                                        <small class="form-help">Maximum time to wait for a scan</small>
                                     </div>
                                     <div class="form-group">
-                                        <label class="form-label">Zoom Level</label>
+                                        <label class="form-label">Zoom Level <span style="color:var(--text-muted);font-weight:400;">(1–5)</span></label>
                                         <input type="range" name="config_scanner.zoom_level" class="form-range" id="config_scanner.zoom_level" min="1" max="5" value="1">
-                                        <small class="form-help">Camera zoom level (1-5)</small>
                                     </div>
                                 </div>
                             </div>
                         </div>
-
                         <div class="config-actions">
-                            <button type="submit" class="btn btn-primary">
-                                <span>💾</span> Save Scanner Settings
-                            </button>
-                            <button type="button" class="btn btn-secondary" id="resetScannerBtn">
-                                <span>🔄</span> Reset to Defaults
-                            </button>
+                            <button type="submit" class="btn btn-primary btn-sm">💾 Save Scanner Settings</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="resetScannerBtn">🔄 Reset Defaults</button>
                         </div>
                     </form>
                 </div>
@@ -106,17 +98,14 @@
             <div class="tab-pane" id="fields-tab">
                 <div class="config-section">
                     <div class="section-header">
-                        <h3 class="section-title">Dynamic Field Management</h3>
-                        <button class="btn btn-primary" id="addFieldBtn">
-                            <span>➕</span> Add New Field
-                        </button>
+                        <h3 class="section-title" style="margin-bottom:0;">Dynamic Fields</h3>
+                        <button class="btn btn-primary btn-sm" id="addFieldBtn">➕ Add Field</button>
                     </div>
-
                     <div class="field-categories">
                         <div class="category-tabs">
-                            <button class="category-btn active" data-category="student">Student Fields</button>
-                            <button class="category-btn" data-category="staff">Staff Fields</button>
-                            <button class="category-btn" data-category="general">General Fields</button>
+                            <button class="category-btn active" data-category="student">Student</button>
+                            <button class="category-btn" data-category="staff">Staff</button>
+                            <button class="category-btn" data-category="general">General</button>
                         </div>
                         <div class="fields-list" id="fieldsList"></div>
                     </div>
@@ -126,144 +115,51 @@
             {{-- General Settings Tab --}}
             <div class="tab-pane" id="general-tab">
                 <div class="config-section">
-                    <h3 class="section-title">General Settings</h3>
 
-                    {{-- Row 1: Org Info (read-only) + Appearance (editable) --}}
-                    <div class="config-grid" style="margin-bottom:24px;">
-
-                        {{-- Organization Info — read-only --}}
-                        <div class="config-card" style="border-left:4px solid var(--accent);">
+                    {{-- Org Info (read-only) --}}
+                    <div class="config-grid" style="margin-bottom:16px;">
+                        <div class="config-card" style="border-left:3px solid var(--accent);">
                             <div class="config-card-header">
                                 <h4 class="config-title">Organization Info</h4>
                                 <p class="config-description">Registered details — contact superadmin to change</p>
                             </div>
-                            <div id="orgInfoDisplay" style="display:flex;flex-direction:column;gap:14px;">
-                                <div style="display:flex;align-items:center;gap:14px;">
-                                    <div id="orgLogoPreview" style="width:56px;height:56px;border-radius:10px;background:var(--background);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:var(--accent);flex-shrink:0;overflow:hidden;">
+                            <div style="display:flex;flex-direction:column;gap:10px;">
+                                <div style="display:flex;align-items:center;gap:12px;">
+                                    <div id="orgLogoPreview" style="width:44px;height:44px;border-radius:8px;background:var(--background);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700;color:var(--accent);flex-shrink:0;overflow:hidden;">
                                         {{ substr($tenant->settings['org_name'] ?? $tenant->name, 0, 1) }}
                                     </div>
                                     <div>
-                                        <div style="font-size:1.1rem;font-weight:700;color:var(--text-primary);" id="orgNameDisplay">
-                                            {{ $tenant->settings['org_name'] ?? $tenant->name }}
-                                        </div>
-                                        <div style="font-size:0.8rem;color:var(--text-secondary);" id="orgTaglineDisplay">
-                                            {{ $tenant->settings['org_tagline'] ?? 'Attendance System' }}
-                                        </div>
+                                        <div style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);" id="orgNameDisplay">{{ $tenant->settings['org_name'] ?? $tenant->name }}</div>
+                                        <div style="font-size:0.75rem;color:var(--text-secondary);" id="orgTaglineDisplay">{{ $tenant->settings['org_tagline'] ?? 'Attendance System' }}</div>
                                     </div>
                                 </div>
-                                <div style="display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
-                                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                                <div style="display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--border);">
+                                    <div style="display:flex;justify-content:space-between;font-size:0.75rem;">
                                         <span style="color:var(--text-secondary);">Domain</span>
                                         <span style="font-family:monospace;color:var(--text-primary);">{{ $tenant->domain }}</span>
                                     </div>
-                                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                                    <div style="display:flex;justify-content:space-between;font-size:0.75rem;">
                                         <span style="color:var(--text-secondary);">Member Since</span>
                                         <span style="color:var(--text-primary);">{{ $tenant->created_at->format('M d, Y') }}</span>
                                     </div>
-                                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                                    <div style="display:flex;justify-content:space-between;font-size:0.75rem;">
                                         <span style="color:var(--text-secondary);">Status</span>
                                         <span style="color:var(--success);font-weight:600;">{{ $tenant->is_active ? 'Active' : 'Suspended' }}</span>
                                     </div>
                                 </div>
-                                <p style="font-size:0.72rem;color:var(--text-muted);padding:8px 10px;background:var(--background);border-radius:6px;border:1px solid var(--border);">
-                                    ℹ️ Organization name is set at registration. To rename your organization, contact your platform administrator.
+                                <p style="font-size:0.7rem;color:var(--text-muted);padding:6px 8px;background:var(--background);border-radius:6px;border:1px solid var(--border);">
+                                    ℹ️ To rename your organization, contact your platform administrator.
                                 </p>
                             </div>
                         </div>
 
-                        {{-- Appearance — editable by admin --}}
+                        {{-- Localization --}}
                         <div class="config-card">
                             <div class="config-card-header">
-                                <h4 class="config-title">Appearance</h4>
-                                <p class="config-description">Customize how your organization looks in the app</p>
+                                <h4 class="config-title">Localization</h4>
+                                <p class="config-description">Date, time and regional settings</p>
                             </div>
-                            <form id="appearanceForm" enctype="multipart/form-data">
-                                @csrf
-                                <div class="config-form">
-                                    <div class="form-group">
-                                        <label class="form-label">Tagline</label>
-                                        <input type="text" name="org_tagline" id="org_tagline" class="form-input"
-                                               value="{{ $tenant->settings['org_tagline'] ?? '' }}"
-                                               placeholder="e.g. Attendance System" maxlength="100">
-                                        <small class="form-help">Shown below the org name in the sidebar</small>
-                                    </div>
-                                    <div class="form-group">
-                                        <label class="form-label">Primary Color</label>
-                                        <div style="display:flex;gap:10px;align-items:center;">
-                                            <input type="color" name="primary_color" id="primary_color"
-                                                   value="{{ $tenant->settings['primary_color'] ?? '#3b82f6' }}"
-                                                   style="width:48px;height:38px;padding:2px;border:1px solid var(--border);border-radius:6px;cursor:pointer;">
-                                            <input type="text" id="primary_color_hex" class="form-input"
-                                                   value="{{ $tenant->settings['primary_color'] ?? '#3b82f6' }}"
-                                                   placeholder="#3b82f6" maxlength="7"
-                                                   style="font-family:monospace;width:110px;">
-                                            <span style="font-size:0.75rem;color:var(--text-secondary);">Used for sidebar accent</span>
-                                        </div>
-                                    </div>
-                                    <div class="form-group">
-                                        <label class="form-label">Sidebar Color</label>
-                                        @php $sidebarVal = $tenant->settings['sidebar_color'] ?? 'auto'; @endphp
-                                        <div style="display:flex;flex-direction:column;gap:8px;">
-                                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.875rem;">
-                                                <input type="radio" name="sidebar_color_mode" value="auto"
-                                                       id="sidebar_auto" {{ $sidebarVal === 'auto' || !$sidebarVal ? 'checked' : '' }}>
-                                                Auto <span style="color:var(--text-secondary);font-size:0.8rem;">(derives from primary color)</span>
-                                            </label>
-                                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.875rem;">
-                                                <input type="radio" name="sidebar_color_mode" value="manual"
-                                                       id="sidebar_manual" {{ $sidebarVal !== 'auto' && $sidebarVal ? 'checked' : '' }}>
-                                                Custom color
-                                            </label>
-                                            <div id="sidebarColorPicker" style="display:{{ ($sidebarVal !== 'auto' && $sidebarVal) ? 'flex' : 'none' }};gap:10px;align-items:center;margin-left:24px;">
-                                                <input type="color" name="sidebar_color" id="sidebar_color"
-                                                       value="{{ ($sidebarVal !== 'auto' && $sidebarVal) ? $sidebarVal : '#1e293b' }}"
-                                                       style="width:48px;height:38px;padding:2px;border:1px solid var(--border);border-radius:6px;cursor:pointer;">
-                                                <input type="text" id="sidebar_color_hex" class="form-input"
-                                                       value="{{ ($sidebarVal !== 'auto' && $sidebarVal) ? $sidebarVal : '#1e293b' }}"
-                                                       placeholder="#1e293b" maxlength="7"
-                                                       style="font-family:monospace;width:110px;">
-                                            </div>
-                                        </div>
-                                        <small class="form-help">Controls the sidebar background gradient</small>
-                                    </div>
-                                    <div class="form-group">
-                                        <label class="form-label">Organization Logo</label>
-                                        <div style="display:flex;gap:12px;align-items:flex-start;">
-                                            <div id="logoPreviewBox" style="width:64px;height:64px;border-radius:10px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;background:var(--background);">
-                                                @if(!empty($tenant->settings['logo_path']))
-                                                    <img id="logoPreviewImg" src="{{ asset($tenant->settings['logo_path']) }}"
-                                                         style="width:100%;height:100%;object-fit:contain;">
-                                                @else
-                                                    <span id="logoPreviewPlaceholder" style="font-size:1.5rem;">🏢</span>
-                                                @endif
-                                            </div>
-                                            <div style="flex:1;">
-                                                <input type="file" name="logo" id="logoInput" accept="image/png,image/jpeg,image/svg+xml"
-                                                       style="display:none;">
-                                                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('logoInput').click()">
-                                                    Upload Logo
-                                                </button>
-                                                <small class="form-help" style="display:block;margin-top:6px;">PNG, JPG or SVG · Max 512KB · Recommended: 200×200px</small>
-                                                <div id="logoFileName" style="font-size:0.75rem;color:var(--text-secondary);margin-top:4px;"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="config-actions">
-                                        <button type="submit" class="btn btn-primary"><span>💾</span> Save Appearance</button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-
-                    {{-- Row 2: Localization --}}
-                    <form id="generalForm">
-                        <div class="config-grid">
-                            <div class="config-card">
-                                <div class="config-card-header">
-                                    <h4 class="config-title">Localization</h4>
-                                    <p class="config-description">Date, time and regional settings</p>
-                                </div>
+                            <form id="generalForm">
                                 <div class="config-form">
                                     <div class="form-group">
                                         <label class="form-label">Default Attendance Mode</label>
@@ -271,7 +167,7 @@
                                             <option value="single">Single scan (mark present)</option>
                                             <option value="time_in_out">Time In / Time Out</option>
                                         </select>
-                                        <small class="form-help">Applied as the default when creating new events.</small>
+                                        <small class="form-help">Applied as default when creating new events</small>
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Timezone</label>
@@ -308,7 +204,7 @@
                                                 <option value="UTC">UTC (UTC+0)</option>
                                             </optgroup>
                                         </select>
-                                        <small class="form-help">Current server timezone: <strong>{{ config('app.timezone') }}</strong></small>
+                                        <small class="form-help">Server timezone: <strong>{{ config('app.timezone') }}</strong></small>
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Date Format</label>
@@ -328,14 +224,196 @@
                                             <option value="H:i">24-hour (14:30)</option>
                                         </select>
                                     </div>
+                                    <div class="config-actions">
+                                        <button type="submit" class="btn btn-primary btn-sm">💾 Save Localization</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            {{-- Attendance Rules Tab --}}
+            <div class="tab-pane" id="attendance-rules-tab">
+                <div class="config-section">
+                    <form id="attendanceRulesForm">
+                        <div class="config-grid">
+                            <div class="config-card">
+                                <div class="config-card-header">
+                                    <h4 class="config-title">Late &amp; Grace Period</h4>
+                                    <p class="config-description">Define thresholds for attendance status</p>
+                                </div>
+                                <div class="config-form">
+                                    <div class="form-group">
+                                        <label class="form-label">Grace Period (minutes)</label>
+                                        <input type="number" name="config_attendance.grace_period" class="form-input" id="config_attendance.grace_period" value="0" min="0" max="60">
+                                        <small class="form-help">Minutes after event start before marking Late</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Late Threshold (minutes)</label>
+                                        <input type="number" name="config_attendance.late_threshold" class="form-input" id="config_attendance.late_threshold" value="15" min="1" max="120">
+                                        <small class="form-help">Minutes past grace period to mark as Late</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Absent After (minutes)</label>
+                                        <input type="number" name="config_attendance.absent_after" class="form-input" id="config_attendance.absent_after" value="60" min="1" max="480">
+                                        <small class="form-help">Minutes after event start to auto-mark Absent</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="config-card">
+                                <div class="config-card-header">
+                                    <h4 class="config-title">Duplicate &amp; Override Rules</h4>
+                                    <p class="config-description">Control how duplicate scans are handled</p>
+                                </div>
+                                <div class="config-form">
+                                    <div class="toggle-row">
+                                        <div class="toggle-row-info">
+                                            <div class="toggle-row-label">Allow Duplicate Scans</div>
+                                            <div class="toggle-row-help">Same person can be scanned more than once per event</div>
+                                        </div>
+                                        <div class="toggle-switch">
+                                            <input type="checkbox" name="config_attendance.allow_duplicates" id="config_attendance.allow_duplicates">
+                                            <label for="config_attendance.allow_duplicates" class="toggle-label"></label>
+                                        </div>
+                                    </div>
+                                    <div class="toggle-row">
+                                        <div class="toggle-row-info">
+                                            <div class="toggle-row-label">Allow Manual Override</div>
+                                            <div class="toggle-row-help">Staff can change attendance status after scanning</div>
+                                        </div>
+                                        <div class="toggle-switch">
+                                            <input type="checkbox" name="config_attendance.allow_override" id="config_attendance.allow_override" checked>
+                                            <label for="config_attendance.allow_override" class="toggle-label"></label>
+                                        </div>
+                                    </div>
+                                    <div class="toggle-row">
+                                        <div class="toggle-row-info">
+                                            <div class="toggle-row-label">Require Event Selection</div>
+                                            <div class="toggle-row-help">Scanner must have an event selected before marking</div>
+                                        </div>
+                                        <div class="toggle-switch">
+                                            <input type="checkbox" name="config_attendance.require_event" id="config_attendance.require_event">
+                                            <label for="config_attendance.require_event" class="toggle-label"></label>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                         <div class="config-actions">
-                            <button type="submit" class="btn btn-primary"><span>💾</span> Save Localization Settings</button>
+                            <button type="submit" class="btn btn-primary btn-sm">💾 Save Attendance Rules</button>
                         </div>
                     </form>
+                </div>
+            </div>
 
+            {{-- Appearance Tab --}}
+            <div class="tab-pane" id="appearance-tab">
+                <div class="config-section">
+                    <div class="config-grid">
+                        <div class="config-card">
+                            <div class="config-card-header">
+                                <h4 class="config-title">Branding</h4>
+                                <p class="config-description">Colors, logo and tagline</p>
+                            </div>
+                            <form id="appearanceForm" enctype="multipart/form-data">
+                                @csrf
+                                <div class="config-form">
+                                    <div class="form-group">
+                                        <label class="form-label">Tagline</label>
+                                        <input type="text" name="org_tagline" id="org_tagline" class="form-input"
+                                               value="{{ $tenant->settings['org_tagline'] ?? '' }}"
+                                               placeholder="e.g. Attendance System" maxlength="100">
+                                        <small class="form-help">Shown below the org name in the header</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Primary Color</label>
+                                        <div style="display:flex;gap:8px;align-items:center;">
+                                            <input type="color" name="primary_color" id="primary_color"
+                                                   value="{{ $tenant->settings['primary_color'] ?? '#3b82f6' }}"
+                                                   style="width:38px;height:32px;padding:2px;border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+                                            <input type="text" id="primary_color_hex" class="form-input"
+                                                   value="{{ $tenant->settings['primary_color'] ?? '#3b82f6' }}"
+                                                   placeholder="#3b82f6" maxlength="7"
+                                                   style="font-family:monospace;width:100px;">
+                                            <span style="font-size:0.7rem;color:var(--text-secondary);">Accent &amp; sidebar</span>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Sidebar Color</label>
+                                        @php $sidebarVal = $tenant->settings['sidebar_color'] ?? 'auto'; @endphp
+                                        <div style="display:flex;flex-direction:column;gap:6px;">
+                                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.8125rem;">
+                                                <input type="radio" name="sidebar_color_mode" value="auto" id="sidebar_auto" {{ $sidebarVal === 'auto' || !$sidebarVal ? 'checked' : '' }}>
+                                                Auto <span style="color:var(--text-muted);font-size:0.75rem;">(derived from primary)</span>
+                                            </label>
+                                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.8125rem;">
+                                                <input type="radio" name="sidebar_color_mode" value="manual" id="sidebar_manual" {{ $sidebarVal !== 'auto' && $sidebarVal ? 'checked' : '' }}>
+                                                Custom color
+                                            </label>
+                                            <div id="sidebarColorPicker" style="display:{{ ($sidebarVal !== 'auto' && $sidebarVal) ? 'flex' : 'none' }};gap:8px;align-items:center;margin-left:20px;">
+                                                <input type="color" name="sidebar_color" id="sidebar_color"
+                                                       value="{{ ($sidebarVal !== 'auto' && $sidebarVal) ? $sidebarVal : '#1e293b' }}"
+                                                       style="width:38px;height:32px;padding:2px;border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+                                                <input type="text" id="sidebar_color_hex" class="form-input"
+                                                       value="{{ ($sidebarVal !== 'auto' && $sidebarVal) ? $sidebarVal : '#1e293b' }}"
+                                                       placeholder="#1e293b" maxlength="7"
+                                                       style="font-family:monospace;width:100px;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Organization Logo</label>
+                                        <div style="display:flex;gap:10px;align-items:flex-start;">
+                                            <div id="logoPreviewBox" style="width:52px;height:52px;border-radius:8px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;background:var(--background);">
+                                                @if(!empty($tenant->settings['logo_path']))
+                                                    <img src="{{ asset($tenant->settings['logo_path']) }}" style="width:100%;height:100%;object-fit:contain;">
+                                                @else
+                                                    <span style="font-size:1.25rem;">🏢</span>
+                                                @endif
+                                            </div>
+                                            <div style="flex:1;">
+                                                <input type="file" name="logo" id="logoInput" accept="image/png,image/jpeg,image/svg+xml" style="display:none;">
+                                                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('logoInput').click()">Upload Logo</button>
+                                                <small class="form-help" style="display:block;margin-top:4px;">PNG, JPG or SVG · Max 512KB</small>
+                                                <div id="logoFileName" style="font-size:0.7rem;color:var(--text-secondary);margin-top:2px;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="config-actions">
+                                        <button type="submit" class="btn btn-primary btn-sm">💾 Save Appearance</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="danger-zone" style="margin-top:16px;">
+                        <div class="danger-zone-title">⚠️ Danger Zone</div>
+                        <div class="danger-item">
+                            <div class="danger-item-info">
+                                <div class="danger-item-label">Remove Organization Logo</div>
+                                <div class="danger-item-desc">Removes the uploaded logo and reverts to the initial letter avatar</div>
+                            </div>
+                            <button type="button" class="btn btn-danger btn-sm" id="removeLogoBtn" {{ empty($tenant->settings['logo_path']) ? 'disabled' : '' }}>Remove Logo</button>
+                        </div>
+                        <div class="danger-item">
+                            <div class="danger-item-info">
+                                <div class="danger-item-label">Reset All Dynamic Fields</div>
+                                <div class="danger-item-desc">Deactivates all custom fields. Existing record data is preserved.</div>
+                            </div>
+                            <button type="button" class="btn btn-danger btn-sm" id="resetFieldsBtn">Reset Fields</button>
+                        </div>
+                        <div class="danger-item">
+                            <div class="danger-item-info">
+                                <div class="danger-item-label">Reset Appearance to Defaults</div>
+                                <div class="danger-item-desc">Clears custom colors and logo, restoring the platform default theme</div>
+                            </div>
+                            <button type="button" class="btn btn-danger btn-sm" id="resetAppearanceBtn">Reset Appearance</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -415,14 +493,8 @@
 
 <style>
 .config-container {
-    max-width: 1200px;
+    max-width: 1100px;
     margin: 0 auto;
-    padding: 24px;
-}
-
-.config-header {
-    text-align: center;
-    margin-bottom: 32px;
 }
 
 .config-tabs {
@@ -435,6 +507,7 @@
 .tab-nav {
     display: flex;
     border-bottom: 1px solid var(--border);
+    background: var(--background);
 }
 
 .tab-btn {
@@ -442,118 +515,112 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 16px 24px;
+    gap: 6px;
+    padding: 12px 16px;
     background: transparent;
     border: none;
+    border-bottom: 2px solid transparent;
     color: var(--text-secondary);
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
     font-weight: 500;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-family: inherit;
+    margin-bottom: -1px;
 }
 
 .tab-btn:hover {
-    background: var(--background);
     color: var(--text-primary);
+    background: var(--surface);
 }
 
 .tab-btn.active {
-    background: var(--accent);
-    color: white;
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--surface);
+    font-weight: 600;
 }
 
 .tab-content {
-    padding: 24px;
+    padding: 20px;
 }
 
-.tab-pane {
-    display: none;
-}
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
 
-.tab-pane.active {
-    display: block;
-}
-
-.config-section {
-    margin-bottom: 32px;
-}
+.config-section { margin-bottom: 24px; }
 
 .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 16px;
 }
 
 .section-title {
-    font-size: 1.25rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     color: var(--text-primary);
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .config-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 24px;
-    margin-bottom: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
 }
 
 .config-card {
-    background: var(--background);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 20px;
+    padding: 16px;
 }
 
-/* Renamed from .config-header to avoid collision with layout's .card-header */
-.config-card-header {
-    margin-bottom: 20px;
-}
+.config-card-header { margin-bottom: 14px; }
 
 .config-title {
-    font-size: 1.125rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--text-primary);
-    margin-bottom: 4px;
+    margin-bottom: 2px;
 }
 
 .config-description {
-    font-size: 0.875rem;
+    font-size: 0.75rem;
     color: var(--text-secondary);
 }
 
 .config-form {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
 }
 
 .form-group {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
 .form-label {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-primary);
-    margin-bottom: 2px;
 }
 
 .form-input,
 .form-select,
 .form-textarea {
-    padding: 10px 14px;
+    padding: 8px 12px;
     border: 1px solid var(--border);
     border-radius: 6px;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-family: inherit;
     background: var(--surface);
-    transition: all 0.2s ease;
+    color: var(--text-primary);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .form-input:focus,
@@ -561,21 +628,42 @@
 .form-textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
 }
 
-.form-textarea {
-    resize: vertical;
-}
+.form-textarea { resize: vertical; }
 
 .form-help {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+.toggle-row:last-child { border-bottom: none; }
+
+.toggle-row-info { flex: 1; }
+.toggle-row-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+.toggle-row-help {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 1px;
 }
 
 .toggle-switch {
     position: relative;
     display: inline-block;
+    flex-shrink: 0;
 }
 
 .toggle-switch input {
@@ -588,12 +676,12 @@
 .toggle-label {
     position: relative;
     display: inline-block;
-    width: 48px;
-    height: 24px;
+    width: 40px;
+    height: 22px;
     background: var(--border);
-    border-radius: 24px;
+    border-radius: 22px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background 0.2s ease;
 }
 
 .toggle-label::after {
@@ -601,122 +689,186 @@
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     background: white;
     border-radius: 50%;
-    transition: all 0.2s ease;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
 
-.toggle-switch input:checked + .toggle-label {
-    background: var(--accent);
-}
-
-.toggle-switch input:checked + .toggle-label::after {
-    transform: translateX(24px);
-}
+.toggle-switch input:checked + .toggle-label { background: var(--accent); }
+.toggle-switch input:checked + .toggle-label::after { transform: translateX(18px); }
 
 .config-actions {
     display: flex;
-    gap: 12px;
+    gap: 8px;
+    padding-top: 4px;
 }
 
 .category-tabs {
     display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
+    gap: 4px;
+    margin-bottom: 14px;
+    background: var(--background);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    width: fit-content;
 }
 
 .category-btn {
-    padding: 8px 16px;
-    background: var(--background);
-    border: 1px solid var(--border);
+    padding: 6px 14px;
+    background: transparent;
+    border: none;
     border-radius: 6px;
     color: var(--text-secondary);
     cursor: pointer;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-family: inherit;
-    transition: all 0.2s ease;
+    font-weight: 500;
+    transition: all 0.15s ease;
 }
 
-.category-btn:hover {
-    background: var(--surface);
-    color: var(--text-primary);
-}
+.category-btn:hover { color: var(--text-primary); }
 
 .category-btn.active {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
-.fields-list {
-    display: grid;
-    gap: 12px;
-}
+.fields-list { display: flex; flex-direction: column; gap: 6px; }
 
 .field-item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 16px;
-    background: var(--background);
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
+    transition: box-shadow 0.15s ease;
 }
+
+.field-item:hover { box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
 
 .field-item.inactive {
-    opacity: 0.6;
+    opacity: 0.55;
     border-style: dashed;
+    background: var(--background);
 }
 
-.field-info { flex: 1; }
+.field-drag-handle {
+    color: var(--text-muted);
+    cursor: grab;
+    font-size: 0.9rem;
+    padding: 0 2px;
+    user-select: none;
+    flex-shrink: 0;
+}
+.field-drag-handle:active { cursor: grabbing; }
+
+.field-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+.field-info { flex: 1; min-width: 0; }
 
 .field-name {
     font-weight: 600;
     color: var(--text-primary);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .field-meta {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: var(--text-secondary);
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
-.field-actions {
+.field-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.danger-zone {
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: var(--radius);
+    padding: 16px;
+    background: rgba(239,68,68,0.02);
+}
+
+.danger-zone-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--danger);
+    margin-bottom: 12px;
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
 }
 
-/* ─── Field Modal — fully isolated from global .modal system ─── */
+.danger-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(239,68,68,0.1);
+    gap: 16px;
+}
+.danger-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+.danger-item-info { flex: 1; }
+.danger-item-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+.danger-item-desc {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    margin-top: 1px;
+}
+
+/* ─── Field Modal ─── */
 .field-modal-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0,0,0,0.45);
     z-index: 10000;
     align-items: center;
     justify-content: center;
 }
 
-.field-modal-overlay.open {
-    display: flex;
-}
+.field-modal-overlay.open { display: flex; }
 
 .field-modal-box {
     background: var(--surface);
     border-radius: var(--radius-lg);
-    max-width: 520px;
-    width: 90%;
-    max-height: 90vh;
+    max-width: 480px;
+    width: 92%;
+    max-height: 88vh;
     overflow-y: auto;
-    box-shadow: var(--shadow-lg);
-    animation: fieldModalIn 0.2s ease;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    animation: fieldModalIn 0.18s ease;
 }
 
 @keyframes fieldModalIn {
-    from { transform: scale(0.92); opacity: 0; }
+    from { transform: scale(0.94); opacity: 0; }
     to   { transform: scale(1);    opacity: 1; }
 }
 
@@ -724,12 +876,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 20px 24px;
+    padding: 16px 20px;
     border-bottom: 1px solid var(--border);
 }
 
 .field-modal-title {
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 600;
     color: var(--text-primary);
     margin: 0;
@@ -738,40 +890,37 @@
 .field-modal-close {
     background: none;
     border: none;
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     line-height: 1;
     cursor: pointer;
     color: var(--text-secondary);
-    padding: 4px 8px;
-    border-radius: 6px;
+    padding: 4px 6px;
+    border-radius: 4px;
     transition: all 0.15s ease;
 }
 
-.field-modal-close:hover {
-    background: var(--background);
-    color: var(--text-primary);
-}
+.field-modal-close:hover { background: var(--background); color: var(--text-primary); }
 
 .field-modal-body {
-    padding: 24px;
+    padding: 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
 }
 
 .field-modal-footer {
     display: flex;
     justify-content: flex-end;
-    gap: 12px;
-    padding: 16px 24px;
+    gap: 8px;
+    padding: 12px 20px;
     border-top: 1px solid var(--border);
 }
 
 @media (max-width: 768px) {
-    .config-grid  { grid-template-columns: 1fr; }
-    .tab-nav      { flex-direction: column; }
-    .section-header { flex-direction: column; align-items: flex-start; gap: 12px; }
-    .category-tabs  { flex-wrap: wrap; }
+    .config-grid { grid-template-columns: 1fr; }
+    .tab-nav { flex-wrap: wrap; }
+    .section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .category-tabs { flex-wrap: wrap; width: auto; }
 }
 </style>
 
@@ -789,6 +938,8 @@ class ConfigurationManager {
         this.bindScannerForm();
         this.bindGeneralForm();
         this.bindAppearanceForm();
+        this.bindAttendanceRulesForm();
+        this.bindDangerZone();
         this.bindFieldTypeChange();
         this.bindFieldModalButtons();
         this.loadDynamicFields();
@@ -952,6 +1103,89 @@ class ConfigurationManager {
         } catch (err) {
             this.showToast('Error saving appearance: ' + err.message, 'error');
         }
+    }
+
+    // Attendance Rules form
+    bindAttendanceRulesForm() {
+        const form = document.getElementById('attendanceRulesForm');
+        if (!form) return;
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const config = {};
+            document.querySelectorAll('#attendanceRulesForm input[type="checkbox"]').forEach(cb => {
+                config[cb.name.replace('config_', '')] = false;
+            });
+            const formData = new FormData(form);
+            for (const [key, value] of formData.entries()) {
+                if (key.startsWith('config_')) {
+                    config[key.replace('config_', '')] = value === 'on' ? true : value;
+                }
+            }
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            try {
+                const res = await fetch('/admin/config/scanner', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify(config)
+                });
+                const result = await res.json();
+                if (!res.ok) throw new Error(result.message || 'Server error');
+                this.showToast(result.message || 'Attendance rules saved', 'success');
+            } catch (err) {
+                this.showToast('Error: ' + err.message, 'error');
+            }
+        });
+    }
+
+    // Danger Zone buttons
+    bindDangerZone() {
+        document.getElementById('removeLogoBtn')?.addEventListener('click', async () => {
+            const confirmed = await window.modal.show({ title: 'Remove Logo', message: 'Remove the organization logo?', type: 'confirm', confirmText: 'Remove' });
+            if (!confirmed) return;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const fd = new FormData();
+            fd.append('remove_logo', '1');
+            fd.append('_token', csrf);
+            try {
+                const res = await fetch('/admin/config/appearance', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf }, body: fd });
+                const result = await res.json();
+                if (!res.ok) throw new Error(result.message);
+                document.getElementById('logoPreviewBox').innerHTML = '<span style="font-size:1.25rem">🏢</span>';
+                document.getElementById('removeLogoBtn').disabled = true;
+                this.showToast('Logo removed', 'success');
+            } catch (err) { this.showToast('Error: ' + err.message, 'error'); }
+        });
+
+        document.getElementById('resetFieldsBtn')?.addEventListener('click', async () => {
+            const confirmed = await window.modal.show({ title: 'Reset All Fields', message: 'Deactivate all dynamic fields? Record data is preserved.', type: 'confirm', confirmText: 'Deactivate All' });
+            if (!confirmed) return;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const deactivations = this.dynamicFields.filter(f => f.active).map(f =>
+                fetch(`/admin/config/fields/${f.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ label: f.label, type: f.type, category: f.category, required: f.required ?? false, active: false })
+                })
+            );
+            await Promise.all(deactivations);
+            await this.loadDynamicFields();
+            this.showToast('All fields deactivated', 'success');
+        });
+
+        document.getElementById('resetAppearanceBtn')?.addEventListener('click', async () => {
+            const confirmed = await window.modal.show({ title: 'Reset Appearance', message: 'Reset all appearance settings to platform defaults?', type: 'confirm', confirmText: 'Reset' });
+            if (!confirmed) return;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const fd = new FormData();
+            fd.append('reset_appearance', '1');
+            try {
+                const res = await fetch('/admin/config/appearance', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf }, body: fd });
+                const result = await res.json();
+                if (!res.ok) throw new Error(result.message);
+                this.showToast('Appearance reset to defaults', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } catch (err) { this.showToast('Error: ' + err.message, 'error'); }
+        });
     }
 
     // General Settings form (localization only)
@@ -1146,13 +1380,12 @@ class ConfigurationManager {
         }
 
         list.innerHTML = fields.map(field => `
-            <div class="field-item${field.active ? '' : ' inactive'}">
+            <div class="field-item${field.active ? '' : ' inactive'}" data-id="${field.id}">
+                ${field.active ? '<span class="field-drag-handle" title="Drag to reorder">☰</span>' : ''}
+                <span class="field-type-badge">${this.esc(field.type)}</span>
                 <div class="field-info">
                     <div class="field-name">${this.esc(field.label)}</div>
-                    <div class="field-meta">
-                        ${this.esc(field.type)}${field.required ? ' · required' : ''}
-                        ${field.active ? '' : ' · <span style="color:var(--danger,#ef4444)">deactivated</span>'}
-                    </div>
+                    <div class="field-meta">${this.esc(field.name)}${field.required ? ' · required' : ''}${field.active ? '' : ' · <span style="color:var(--danger,#ef4444)">deactivated</span>'}</div>
                 </div>
                 <div class="field-actions">
                     ${field.active

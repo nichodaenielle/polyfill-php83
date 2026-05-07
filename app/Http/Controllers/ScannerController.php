@@ -17,10 +17,13 @@ class ScannerController extends Controller
     public function index()
     {
         $tenantId = Auth::user()->tenant_id;
-        $events   = Event::where('tenant_id', $tenantId)
+        $this->applyTenantTimezone();
+        $now    = now();
+        $events = Event::where('tenant_id', $tenantId)
             ->where('status', 'active')
+            ->where(fn($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $now))
             ->orderByDesc('start_date')
-            ->get(['id', 'name', 'start_date', 'attendance_mode']);
+            ->get(['id', 'name', 'start_date', 'end_date', 'attendance_mode']);
 
         return view('scanner', compact('events'));
     }
@@ -55,9 +58,11 @@ class ScannerController extends Controller
         }
 
         try {
-            $autoSubmit = ScannerConfig::getTenantConfig($tenantId, 'scanner.auto_submit', true);
+            $autoSubmit   = ScannerConfig::getTenantConfig($tenantId, 'scanner.auto_submit', true);
+            $scanInterval = (int) ScannerConfig::getTenantConfig($tenantId, 'scanner.interval', 3);
         } catch (\Exception $e) {
-            $autoSubmit = true;
+            $autoSubmit   = true;
+            $scanInterval = 3;
         }
 
         $eventId            = $request->input('event_id');
@@ -81,6 +86,7 @@ class ScannerController extends Controller
             'success'         => true,
             'record'          => $recordData,
             'auto_submit'     => $autoSubmit,
+            'scan_interval'   => $scanInterval,
             'attendance_mode' => $attendanceMode,
             'has_timed_in'    => $existingAttendance && !$existingAttendance->time_out,
             'has_timed_out'   => $existingAttendance && $existingAttendance->time_out,
@@ -102,6 +108,45 @@ class ScannerController extends Controller
 
         $tenantId = Auth::user()->tenant_id;
         $action   = $request->input('action', 'time_in');
+
+        // Read attendance rules from config
+        $allowDuplicates = ScannerConfig::getTenantConfig($tenantId, 'attendance.allow_duplicates', false);
+        $requireEvent    = ScannerConfig::getTenantConfig($tenantId, 'attendance.require_event', false);
+        $gracePeriod     = (int) ScannerConfig::getTenantConfig($tenantId, 'attendance.grace_period', 0);
+        $lateThreshold   = (int) ScannerConfig::getTenantConfig($tenantId, 'attendance.late_threshold', 15);
+
+        // Enforce require_event rule
+        if ($requireEvent && !$request->event_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An event must be selected before marking attendance.',
+            ], 422);
+        }
+
+        // Auto-calculate status from event start time if event is set
+        $status = $request->status;
+        if ($request->event_id && $action === 'time_in') {
+            $event = Event::where('tenant_id', $tenantId)->find($request->event_id);
+            if ($event && $event->start_date) {
+                $now         = now();
+                $start       = \Carbon\Carbon::parse($event->start_date);
+                $end         = $event->end_date ? \Carbon\Carbon::parse($event->end_date) : null;
+
+                // If event has ended, cap at late — someone physically scanning is not absent
+                if ($end && $now->gt($end)) {
+                    $status = 'late';
+                } else {
+                    $minutesLate = $start->diffInMinutes($now, false); // positive = after start
+                    if ($minutesLate > $gracePeriod + $lateThreshold) {
+                        $status = 'late'; // late but present — they scanned in person
+                    } elseif ($minutesLate > $gracePeriod) {
+                        $status = 'late';
+                    } else {
+                        $status = 'present';
+                    }
+                }
+            }
+        }
 
         // time_out: update existing record
         if ($action === 'time_out') {
@@ -135,26 +180,28 @@ class ScannerController extends Controller
             ->first();
 
         if ($existing) {
-            if (!$existing->time_out) {
+            if ($allowDuplicates) {
+                // Allowed — fall through and create another record
+            } elseif (!$existing->time_out) {
                 return response()->json([
                     'success'       => false,
                     'already_in'    => true,
                     'attendance_id' => $existing->id,
                     'message'       => 'Already timed in — scan again to record time out',
                 ], 422);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Attendance already completed for this record today',
+                ], 422);
             }
-            return response()->json([
-                'success' => false,
-                'message' => 'Attendance already completed for this record today',
-            ], 422);
         }
 
-        // Fix 2.4 — use Eloquent instead of raw DB::table insert
         $attendance = Attendance::create([
             'tenant_id' => $tenantId,
             'record_id' => $request->record_id,
             'event_id'  => $request->event_id,
-            'status'    => $request->status,
+            'status'    => $status,
             'time_in'   => now(),
             'marked_by' => Auth::id(),
         ]);
@@ -162,7 +209,7 @@ class ScannerController extends Controller
         return response()->json([
             'success'       => true,
             'attendance_id' => $attendance->id,
-            'message'       => 'Time in recorded at ' . now()->format('h:i A'),
+            'message'       => 'Time in recorded at ' . now()->format('h:i A') . ' — ' . ucfirst($status),
         ]);
     }
 }

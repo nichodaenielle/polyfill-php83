@@ -19,15 +19,36 @@
         <select id="eventSelect" class="form-select">
             <option value="">— Lookup only (no attendance) —</option>
             @foreach($events as $event)
-                <option value="{{ $event->id }}" data-mode="{{ $event->attendance_mode ?? 'single' }}">{{ $event->name }} ({{ \Carbon\Carbon::parse($event->start_date)->format('M d, Y') }})</option>
+                <option value="{{ $event->id }}"
+                    data-mode="{{ $event->attendance_mode ?? 'single' }}"
+                    data-end="{{ $event->end_date ? $event->end_date->timestamp * 1000 : '' }}">
+                    {{ $event->name }}
+                    ({{ \Carbon\Carbon::parse($event->start_date)->format('M d, Y') }}
+                    @if($event->end_date) — {{ \Carbon\Carbon::parse($event->end_date)->format('M d h:i A') }}@endif)
+                </option>
             @endforeach
         </select>
-        <select id="statusSelect" class="form-select" style="max-width:140px;">
+        <select id="statusSelect" class="form-select" style="max-width:140px;" title="Manual status override — auto-calculated when event has time rules">
             <option value="present">Present</option>
             <option value="late">Late</option>
             <option value="absent">Absent</option>
         </select>
         <span id="noEventHint" style="font-size:0.8rem;color:var(--warning);white-space:nowrap;">⚠ No event selected — scans will look up records only</span>
+    </div>
+
+    {{-- Hardware scanner input (always visible, auto-focused) --}}
+    <div style="display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;">
+        <span style="font-size:1rem;">🔌</span>
+        <div style="flex:1;">
+            <div style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);margin-bottom:2px;">HARDWARE SCANNER / MANUAL INPUT</div>
+            <input type="text" id="manualInput" class="form-input"
+                   placeholder="Focus here, then scan barcode or type ID + Enter"
+                   style="width:100%;border:none;padding:0;font-size:0.875rem;background:transparent;outline:none;"
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <button id="manualBtn" class="btn btn-secondary btn-sm">Lookup</button>
+        <span id="hwScannerStatus" style="font-size:0.7rem;color:var(--success);display:none;">⚡ Scanner active</span>
+        <span id="cooldownIndicator" style="font-size:0.7rem;font-weight:600;color:var(--warning);display:none;">⏳ <span id="cooldownSecs"></span>s</span>
     </div>
 
     <div class="scanner-main">
@@ -54,10 +75,6 @@
                     <button id="startBtn" class="btn btn-primary"><span>▶</span> Start Camera</button>
                     <button id="stopBtn"  class="btn btn-secondary" disabled><span>⏹</span> Stop</button>
                     <button id="flipBtn"  class="btn btn-ghost"><span>🔄</span> Flip</button>
-                </div>
-                <div class="manual-row">
-                    <input type="text" id="manualInput" class="form-input" placeholder="Or type / paste ID number and press Enter">
-                    <button id="manualBtn" class="btn btn-secondary">Lookup</button>
                 </div>
             </div>
 
@@ -168,6 +185,8 @@
     100% { top: 18%; }
 }
 
+.corner.cooldown { border-color: var(--warning) !important; transition: border-color 0.2s; }
+
 .viewport-placeholder {
     position: absolute; inset: 0;
     display: flex; flex-direction: column;
@@ -255,9 +274,11 @@ class ScannerApp {
         this.useJsQr       = false;
         this.rafId         = null;
         this.facingMode    = 'environment';
-        this.pendingRecord = null;
-        this.pendingScanData = null;
-        this.csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+        this.pendingRecord    = null;
+        this.pendingScanData  = null;
+        this.csrf             = document.querySelector('meta[name="csrf-token"]')?.content;
+        this.scanIntervalMs   = 3000; // default; overridden by config on first scan
+        this.lastScanTime     = 0;    // global cooldown across all input methods
 
         // Per-session state (persisted)
         this.scanCount    = 0;
@@ -320,10 +341,64 @@ class ScannerApp {
         document.getElementById('stopBtn').addEventListener('click',  () => this.stopCamera());
         document.getElementById('flipBtn').addEventListener('click',  () => this.flipCamera());
         document.getElementById('manualBtn').addEventListener('click', () => this.manualLookup());
-        document.getElementById('manualInput').addEventListener('keydown', e => {
-            if (e.key === 'Enter') this.manualLookup();
+
+        // HID barcode scanner support — debounced keydown on manualInput
+        // Hardware scanners type fast then send Enter; debounce prevents partial lookups
+        const manualInput = document.getElementById('manualInput');
+        let hwBuffer = '';
+        let hwTimer  = null;
+        manualInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                clearTimeout(hwTimer);
+                this.manualLookup();
+                return;
+            }
+            // Detect rapid input (HID scanner fires chars < 30ms apart)
+            clearTimeout(hwTimer);
+            hwTimer = setTimeout(() => {
+                // If input has value after 80ms of silence and no Enter, it's manual typing — do nothing
+            }, 80);
         });
+
+        // Auto-focus after Select2 init — use setTimeout to run after Select2 steals focus
+        manualInput.focus();
+        setTimeout(() => manualInput.focus(), 100);
+
+        // Show ⚡ active indicator when input is focused
+        const hwStatus = document.getElementById('hwScannerStatus');
+        manualInput.addEventListener('focus', () => { if (hwStatus) hwStatus.style.display = ''; });
+        manualInput.addEventListener('blur',  () => { if (hwStatus) hwStatus.style.display = 'none'; });
+
+        // Re-focus after result card is dismissed so next scan goes straight in
+        document.addEventListener('click', e => {
+            if (e.target.id === 'dismissBtn') setTimeout(() => manualInput.focus(), 50);
+        });
+
+        // Global click refocus — only active when camera is NOT running.
+        // When camera is active, the user is using camera scanning and we must not
+        // steal focus from camera controls (Start/Stop/Flip buttons).
+        // When camera is off, any click on non-interactive elements restores scanner focus
+        // so a HID barcode scanner always fires into the input without manual clicking.
+        document.addEventListener('click', e => {
+            if (this.stream) return; // camera running — do not interfere
+            const tag = e.target.tagName;
+            const skip = ['BUTTON', 'SELECT', 'INPUT', 'TEXTAREA', 'A', 'OPTION'];
+            if (skip.includes(tag)) return;
+            if (e.target.closest('#resultActions')) return;
+            if (e.target.closest('.select2-container')) return;
+            setTimeout(() => manualInput.focus(), 0);
+        });
+
+        // Re-focus after Select2 closes its dropdown (event selection)
+        // Safe in both camera and non-camera mode — selecting an event is intentional
+        // and the user expects to scan immediately after, regardless of input method.
+        if (window.$) {
+            $(document).on('select2:close', () => setTimeout(() => manualInput.focus(), 50));
+        }
+
         setInterval(() => this.tickTimer(), 1000);
+        setInterval(() => this.pruneExpiredEvents(), 30000);
 
         const eventSelect  = document.getElementById('eventSelect');
         const statusSelect = document.getElementById('statusSelect');
@@ -331,13 +406,39 @@ class ScannerApp {
 
         const syncEventUI = () => {
             const hasEvent = !!eventSelect.value;
-            statusSelect.style.display = hasEvent ? '' : 'none';
+            const selOpt   = eventSelect.options[eventSelect.selectedIndex];
+            const evtMode  = selOpt ? (selOpt.dataset.mode || 'single') : 'single';
+            // Hide status select entirely for time_in_out — status is time-based, not manual
+            statusSelect.style.display = (hasEvent && evtMode !== 'time_in_out') ? '' : 'none';
             noEventHint.style.display  = hasEvent ? 'none' : '';
+            // Show mode badge on event bar
+            let modeBadge = document.getElementById('eventModeBadge');
+            if (!modeBadge) {
+                modeBadge = document.createElement('span');
+                modeBadge.id = 'eventModeBadge';
+                modeBadge.style.cssText = 'font-size:0.7rem;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap;';
+                eventSelect.parentNode.insertBefore(modeBadge, statusSelect.nextSibling);
+            }
+            if (hasEvent) {
+                modeBadge.style.display = '';
+                if (evtMode === 'time_in_out') {
+                    modeBadge.textContent = '⏱ Time In / Out';
+                    modeBadge.style.background = 'rgba(139,92,246,0.12)';
+                    modeBadge.style.color = '#8b5cf6';
+                } else {
+                    modeBadge.textContent = '✔ Single Scan';
+                    modeBadge.style.background = 'rgba(16,185,129,0.12)';
+                    modeBadge.style.color = '#10b981';
+                }
+            } else {
+                modeBadge.style.display = 'none';
+            }
         };
 
-        // When event changes, save current session then load the new one
+        // When event changes, save current session then load the new one, reset timer
         eventSelect.addEventListener('change', () => {
             syncEventUI();
+            this.sessionStart = Date.now();
             this.applySession(eventSelect.value);
             this.lastEventId = eventSelect.value;
         });
@@ -419,7 +520,7 @@ class ScannerApp {
                     }
                     if (code) {
                         const now = Date.now();
-                        if (code !== this.lastCode || now - this.lastCodeTime > 3000) {
+                        if (code !== this.lastCode || now - this.lastCodeTime > this.scanIntervalMs) {
                             this.lastCode     = code;
                             this.lastCodeTime = now;
                             await this.processCode(code);
@@ -441,9 +542,15 @@ class ScannerApp {
     }
 
     async processCode(code) {
-        this.scanCount++;
-        document.getElementById('scanCount').textContent = this.scanCount;
-        this.saveSession();
+        // Global scan cooldown — applies to both HID and camera input
+        const now = Date.now();
+        const remaining = this.scanIntervalMs - (now - this.lastScanTime);
+        if (remaining > 0) {
+            this.showCooldown(remaining);
+            return;
+        }
+        this.lastScanTime = now;
+
         const eventId = document.getElementById('eventSelect').value;
         try {
             const res = await fetch('/scanner/scan', {
@@ -461,13 +568,41 @@ class ScannerApp {
                 this.showToast('Server error (' + res.status + ') — check console', 'error');
                 return;
             }
+
+            // Only count as scanned when the API returns a valid record
             if (!data.success) {
                 this.showResultCard(false, code, null, null);
                 this.showToast(data.message || 'Record not found', 'error');
+                this.addToLog(null, 'not found', false, code);
                 return;
             }
+
+            this.scanCount++;
+            document.getElementById('scanCount').textContent = this.scanCount;
             this.pendingRecord   = data.record;
             this.pendingScanData = data;
+            // Update interval from config on every successful scan
+            if (data.scan_interval) this.scanIntervalMs = data.scan_interval * 1000;
+            this.saveSession();
+
+            const status      = document.getElementById('statusSelect').value;
+            const mode        = data.attendance_mode || 'single';
+            const hasTimedIn  = !!data.has_timed_in;
+            const hasTimedOut = !!data.has_timed_out;
+            const autoSubmit  = !!data.auto_submit;
+
+            // Auto-submit: skip result card and mark immediately
+            if (autoSubmit && eventId) {
+                if (hasTimedOut) {
+                    this.showToast('Attendance already complete for ' + this.esc(data.record.name), 'warning');
+                    setTimeout(() => document.getElementById('manualInput')?.focus(), 50);
+                    return;
+                }
+                const action = (mode === 'time_in_out' && hasTimedIn) ? 'time_out' : 'time_in';
+                await this.markAttendance(data.record.id, eventId, status, action, mode);
+                return;
+            }
+
             this.showResultCard(true, code, data.record, data);
         } catch (err) {
             this.showToast('Network error: ' + err.message, 'error');
@@ -512,13 +647,13 @@ class ScannerApp {
             actions.innerHTML = '<span style="font-size:0.8rem;color:var(--success);">✔ Attendance complete for today.</span><button class="btn btn-secondary btn-sm" id="dismissBtn" style="margin-left:auto;">Dismiss</button>';
         } else if (mode === 'time_in_out' && hasTimedIn) {
             actions.innerHTML = '<button class="btn btn-warning" id="confirmAttBtn">⏱ Record Time Out</button><button class="btn btn-secondary" id="dismissBtn">Dismiss</button>';
-            document.getElementById('confirmAttBtn').addEventListener('click', () => this.markAttendance(record.id, eventId, status, 'time_out'));
+            document.getElementById('confirmAttBtn').addEventListener('click', () => this.markAttendance(record.id, eventId, status, 'time_out', mode));
         } else if (mode === 'time_in_out') {
             actions.innerHTML = '<button class="btn btn-primary" id="confirmAttBtn">⏱ Record Time In</button><button class="btn btn-secondary" id="dismissBtn">Dismiss</button>';
-            document.getElementById('confirmAttBtn').addEventListener('click', () => this.markAttendance(record.id, eventId, status, 'time_in'));
+            document.getElementById('confirmAttBtn').addEventListener('click', () => this.markAttendance(record.id, eventId, status, 'time_in', mode));
         } else {
             actions.innerHTML = '<button class="btn btn-primary" id="confirmAttBtn">✔ Mark ' + this.esc(status) + '</button><button class="btn btn-secondary" id="dismissBtn">Dismiss</button>';
-            document.getElementById('confirmAttBtn').addEventListener('click', () => this.markAttendance(record.id, eventId, status, 'time_in'));
+            document.getElementById('confirmAttBtn').addEventListener('click', () => this.markAttendance(record.id, eventId, status, 'time_in', mode));
         }
 
         document.getElementById('dismissBtn').addEventListener('click', () => {
@@ -528,7 +663,7 @@ class ScannerApp {
         });
     }
 
-    async markAttendance(recordId, eventId, status, action) {
+    async markAttendance(recordId, eventId, status, action, mode) {
         try {
             const res = await fetch('/scanner/attendance', {
                 method: 'POST',
@@ -547,36 +682,89 @@ class ScannerApp {
             }
             this.showToast(data.message, data.success ? 'success' : 'error');
             if (data.success) {
-                this.markedCount++;
-                document.getElementById('markedCount').textContent = this.markedCount;
-                this.addToLog(this.pendingRecord, action === 'time_out' ? 'time-out' : status, true);
+                // For time_in_out: only count time_in as a new person marked; time_out is a completion
+                if (action !== 'time_out') {
+                    this.markedCount++;
+                    document.getElementById('markedCount').textContent = this.markedCount;
+                }
+                // Log label: use action for time_in_out, status for single
+                const logLabel = (mode === 'time_in_out') ? (action === 'time_out' ? 'time-out' : 'time-in') : status;
+                this.addToLog(this.pendingRecord, logLabel, true, null);
                 this.saveSession();
+            } else {
+                this.addToLog(this.pendingRecord, 'rejected', false, null);
             }
             document.getElementById('resultCard').style.display = 'none';
             this.pendingRecord   = null;
             this.pendingScanData = null;
+            // Re-focus hardware scanner input
+            setTimeout(() => document.getElementById('manualInput')?.focus(), 50);
         } catch (err) {
             this.showToast('Network error: ' + err.message, 'error');
         }
     }
 
-    addToLog(record, label, success) {
-        this.recentLog.unshift({ record, label, success, time: new Date().toLocaleTimeString() });
-        if (this.recentLog.length > 8) this.recentLog.pop();
+    showCooldown(remainingMs) {
+        const secs = Math.ceil(remainingMs / 1000);
+        // HID bar indicator
+        const ind  = document.getElementById('cooldownIndicator');
+        const secsEl = document.getElementById('cooldownSecs');
+        if (ind && secsEl) {
+            secsEl.textContent = secs;
+            ind.style.display = '';
+            clearTimeout(this._cooldownHideTimer);
+            this._cooldownHideTimer = setTimeout(() => { ind.style.display = 'none'; }, remainingMs + 100);
+        }
+        // Camera corner flash
+        document.querySelectorAll('.corner').forEach(c => {
+            c.classList.add('cooldown');
+            clearTimeout(c._cooldownTimer);
+            c._cooldownTimer = setTimeout(() => c.classList.remove('cooldown'), remainingMs + 100);
+        });
+    }
+
+    addToLog(record, label, success, fallbackCode) {
+        this.recentLog.unshift({ record, label, success, fallbackCode, time: new Date().toLocaleTimeString() });
+        if (this.recentLog.length > 10) this.recentLog.pop();
         this.renderLog();
         this.saveSession();
     }
 
     renderLog() {
         const el = document.getElementById('recentList');
-        const colors = { present: '#22c55e', late: '#f59e0b', absent: '#ef4444', 'time-out': '#8b5cf6' };
-        el.innerHTML = this.recentLog.map(entry =>
-            '<div class="scan-log-item">' +
-            '<div><div class="scan-log-name">' + this.esc(entry.record && entry.record.name ? entry.record.name : '—') + '</div>' +
-            '<div class="scan-log-meta">' + entry.time + ' · ' + this.esc(entry.record && entry.record.type ? entry.record.type : '') + '</div></div>' +
-            '<span class="scan-log-badge badge" style="background:' + (colors[entry.label] || '#6b7280') + ';color:#fff;font-size:0.7rem;">' + entry.label + '</span>' +
-            '</div>'
-        ).join('');
+        const colors = { present: '#22c55e', late: '#f59e0b', absent: '#ef4444', 'time-in': '#3b82f6', 'time-out': '#8b5cf6', rejected: '#f59e0b', 'not found': '#ef4444' };
+        el.innerHTML = this.recentLog.map(entry => {
+            const name = entry.record && entry.record.name ? entry.record.name : (entry.fallbackCode ? entry.fallbackCode : '—');
+            const sub  = entry.record && entry.record.type ? entry.record.type : (entry.success ? '' : 'unrecognized');
+            return '<div class="scan-log-item">' +
+                '<div><div class="scan-log-name">' + this.esc(name) + '</div>' +
+                '<div class="scan-log-meta">' + entry.time + (sub ? ' · ' + this.esc(sub) : '') + '</div></div>' +
+                '<span class="scan-log-badge badge" style="background:' + (colors[entry.label] || '#6b7280') + ';color:#fff;font-size:0.7rem;">' + this.esc(entry.label) + '</span>' +
+                '</div>';
+        }).join('');
+    }
+
+    pruneExpiredEvents() {
+        const now = Date.now();
+        const select = document.getElementById('eventSelect');
+        const currentVal = select.value;
+        let removedCurrent = false;
+        Array.from(select.options).forEach(opt => {
+            if (!opt.dataset.end) return;
+            if (parseInt(opt.dataset.end) < now) {
+                if (opt.value === currentVal) removedCurrent = true;
+                opt.remove();
+                if (window.$) $('#eventSelect').trigger('change.select2');
+            }
+        });
+        if (removedCurrent) {
+            select.value = '';
+            if (window.$) $('#eventSelect').val('').trigger('change');
+            this.showToast('The selected event has ended and was removed from the list.', 'warning');
+            const eventSelect = document.getElementById('eventSelect');
+            this.sessionStart = Date.now();
+            this.applySession(eventSelect.value);
+        }
     }
 
     tickTimer() {
