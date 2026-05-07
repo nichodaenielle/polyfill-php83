@@ -9,7 +9,7 @@ class AuditLog extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['tenant_id', 'user_id', 'action', 'table_name', 'record_id', 'old_values', 'new_values', 'ip_address'];
+    protected $fillable = ['tenant_id', 'user_id', 'action', 'table_name', 'record_id', 'old_values', 'new_values', 'ip_address', 'user_agent'];
 
     protected $casts = [
         'old_values' => 'array',

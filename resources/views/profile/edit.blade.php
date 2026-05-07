@@ -1,5 +1,11 @@
 @extends(auth()->user()->is_superadmin ? 'layouts.superadmin' : 'layouts.app')
 @section('title', 'Edit Profile')
+@push('page-hint')
+<x-page-hint icon="👤" dismiss-key="profile-edit">
+    Update your name, email, or profile photo here. Changing your <strong>email</strong> requires your current password.
+    Use the separate <strong>Change Password</strong> section below to update your password.
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="max-width:640px;margin:0 auto;">

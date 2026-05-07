@@ -1,7 +1,12 @@
 @extends('layouts.app')
 
 @section('title', 'Edit Attendance')
-
+@push('page-hint')
+<x-page-hint icon="✏️" dismiss-key="attendance-edit">
+    You are editing an existing attendance record. Only <strong>admins</strong> can modify attendance entries.
+    Changes are audit-logged automatically.
+</x-page-hint>
+@endpush
 @section('content')
 <div style="max-width:680px;margin:0 auto;">
     <div class="card">
@@ -32,7 +37,7 @@
                     <option value="">Select event</option>
                     @foreach ($events as $event)
                         <option value="{{ $event->id }}" {{ old('event_id', $attendance->event_id) == $event->id ? 'selected' : '' }}>
-                            {{ $event->name }} — {{ \Illuminate\Support\Carbon::parse($event->start_date)->format('M d, Y') }}
+                            {{ $event->name }} — {{ \Illuminate\Support\Carbon::parse($event->start_date)->setTimezone(config('app.timezone'))->format('M d, Y') }}
                             ({{ ucfirst($event->status) }})
                         </option>
                     @endforeach

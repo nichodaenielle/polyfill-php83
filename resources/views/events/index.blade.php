@@ -1,5 +1,15 @@
 @extends('layouts.app')
 @section('title', 'Events')
+@push('page-hint')
+<x-page-hint icon="📅" dismiss-key="events-index">
+    Events are sessions or activities that attendance is tracked against.
+    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('instructor', auth()->user()->roles ?? []))
+        Click <strong>+ Create Event</strong> to schedule a new one. Set the attendance mode to <em>Time In/Out</em> if you need entry and exit times.
+    @else
+        Contact an admin or instructor to create events.
+    @endif
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
@@ -7,7 +17,7 @@
         <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Events</h1>
         <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">{{ $events->total() }} {{ $events->total() === 1 ? 'event' : 'events' }}</p>
     </div>
-    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? []))
+    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('instructor', auth()->user()->roles ?? []))
     <a href="{{ route('events.create') }}" class="btn btn-primary btn-sm">+ Create Event</a>
     @endif
 </div>
@@ -36,6 +46,19 @@
                 <a href="{{ route('events.index') }}" class="btn btn-ghost btn-sm">✕ Clear</a>
             @endif
         </form>
+        {{-- Instructor scope toggle --}}
+        @if(isset($isInstructor) && $isInstructor)
+        <div style="display:flex;gap:4px;background:var(--background);border:1px solid var(--border);border-radius:7px;padding:3px;flex-shrink:0;">
+            <a href="{{ route('events.index', array_merge(request()->except('scope','page'), ['scope'=>'mine'])) }}"
+               class="btn btn-sm" style="padding:4px 12px;font-size:0.75rem;{{ !isset($myEventsOnly) || $myEventsOnly ? 'background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,0.1);font-weight:600;color:var(--text-primary);' : 'background:transparent;color:var(--text-secondary);' }}">
+                My Events
+            </a>
+            <a href="{{ route('events.index', array_merge(request()->except('scope','page'), ['scope'=>'all'])) }}"
+               class="btn btn-sm" style="padding:4px 12px;font-size:0.75rem;{{ isset($myEventsOnly) && !$myEventsOnly ? 'background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,0.1);font-weight:600;color:var(--text-primary);' : 'background:transparent;color:var(--text-secondary);' }}">
+                All Events
+            </a>
+        </div>
+        @endif
         <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
             @include('layouts.per-page', ['perPage' => $perPage])
             @if(isset($tableSlug) && isset($categories))
@@ -75,6 +98,7 @@
                         <th data-col="name">Name</th>
                         <th data-col="type">Type</th>
                         <th data-col="mode">Mode</th>
+                        <th data-col="visibility">Visibility</th>
                         <th data-col="status">Status</th>
                         <th data-col="start">Start</th>
                         <th data-col="end">End</th>
@@ -97,6 +121,20 @@
                                 {{ ($event->attendance_mode ?? 'single') === 'time_in_out' ? 'Time In/Out' : 'Single' }}
                             </span>
                         </td>
+                        <td data-col="visibility">
+                            @if(($event->visibility ?? 'public') === 'enrolled')
+                                <span class="badge badge-warning" style="font-size:0.65rem;">🔒 Enrolled</span>
+                            @else
+                                <span class="badge badge-success" style="font-size:0.65rem;">🌐 Public</span>
+                            @endif
+                        </td>
+                        <td data-col="visibility">
+                            @if(($event->visibility ?? 'public') === 'enrolled')
+                                <span class="badge badge-warning" style="font-size:0.65rem;">🔒 Enrolled</span>
+                            @else
+                                <span class="badge badge-success" style="font-size:0.65rem;">🌐 Public</span>
+                            @endif
+                        </td>
                         <td data-col="status">
                             <span class="badge {{ $event->status === 'active' ? 'badge-success' : ($event->status === 'upcoming' ? 'badge-primary' : 'badge-warning') }}" style="font-size:0.65rem;">
                                 {{ ucfirst($event->status) }}
@@ -111,7 +149,7 @@
                         <td style="white-space:nowrap;">
                             <div style="display:flex;gap:6px;justify-content:flex-end;">
                                 <a href="{{ route('events.show', $event->id) }}" class="btn btn-sm btn-ghost" style="padding:4px 10px;font-size:0.75rem;">View</a>
-                                @if(in_array('admin', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? []))
+                                @if(in_array('admin', auth()->user()->roles ?? []) || (in_array('instructor', auth()->user()->roles ?? []) && $event->instructor_id === auth()->id()))
                                     <a href="{{ route('events.edit', $event->id) }}" class="btn btn-sm btn-secondary" style="padding:4px 10px;font-size:0.75rem;">Edit</a>
                                 @endif
                             </div>

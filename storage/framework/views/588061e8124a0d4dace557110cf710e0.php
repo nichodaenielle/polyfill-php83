@@ -1,4 +1,28 @@
 <?php $__env->startSection('title', 'Invite User'); ?>
+<?php $__env->startPush('page-hint'); ?>
+<?php if (isset($component)) { $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.page-hint','data' => ['icon' => '✉️','dismissKey' => 'users-invite']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('page-hint'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['icon' => '✉️','dismiss-key' => 'users-invite']); ?>
+    Enter the invitee's email and assign their role. A unique join link is generated — copy and share it.
+    Links expire in <strong>48 hours</strong> and are single-use. Generating a new invite for the same email cancels the previous one.
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $attributes = $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $component = $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php $__env->stopPush(); ?>
 <?php $__env->startSection('content'); ?>
 
 <div style="max-width:680px;margin:0 auto;">

@@ -12,6 +12,158 @@ use Illuminate\Validation\Rule;
 
 class SuperadminController extends Controller
 {
+    // ── Platform Notifications ──────────────────────────────────────────
+
+    public function notifications()
+    {
+        $notifications = \App\Models\PlatformNotification::with('creator')
+            ->orderByRaw('active DESC')
+            ->latest('created_at')
+            ->paginate(20);
+        return view('superadmin.notifications.index', compact('notifications'));
+    }
+
+    public function createNotification()
+    {
+        return view('superadmin.notifications.create');
+    }
+
+    public function storeNotification(Request $request)
+    {
+        $request->validate([
+            'title'        => 'required|string|max:255',
+            'body'         => 'required|string',
+            'type'         => 'required|in:info,warning,maintenance,update',
+            'target_roles' => 'required|array|min:1',
+            'target_roles.*' => 'in:all,superadmin,admin,instructor,staff,student',
+            'scheduled_at' => 'nullable|date',
+            'expires_at'   => 'nullable|date|after:scheduled_at',
+        ]);
+
+        \App\Models\PlatformNotification::create([
+            'created_by'   => Auth::id(),
+            'title'        => $request->title,
+            'body'         => $request->body,
+            'type'         => $request->type,
+            'target_roles' => $request->target_roles,
+            'active'       => true,
+            'scheduled_at' => $request->scheduled_at ?: null,
+            'expires_at'   => $request->expires_at ?: null,
+        ]);
+
+        return redirect()->route('superadmin.notifications')->with('success', 'Notification created and will be shown to selected users.');
+    }
+
+    public function editNotification(\App\Models\PlatformNotification $notification)
+    {
+        return view('superadmin.notifications.edit', compact('notification'));
+    }
+
+    public function updateNotification(Request $request, \App\Models\PlatformNotification $notification)
+    {
+        $request->validate([
+            'title'        => 'required|string|max:255',
+            'body'         => 'required|string',
+            'type'         => 'required|in:info,warning,maintenance,update',
+            'target_roles' => 'required|array|min:1',
+            'target_roles.*' => 'in:all,superadmin,admin,instructor,staff,student',
+            'scheduled_at' => 'nullable|date',
+            'expires_at'   => 'nullable|date|after:scheduled_at',
+        ]);
+
+        $notification->update([
+            'title'        => $request->title,
+            'body'         => $request->body,
+            'type'         => $request->type,
+            'target_roles' => $request->target_roles,
+            'scheduled_at' => $request->scheduled_at ?: null,
+            'expires_at'   => $request->expires_at ?: null,
+        ]);
+
+        return redirect()->route('superadmin.notifications')->with('success', 'Notification updated successfully.');
+    }
+
+    public function toggleNotification(\App\Models\PlatformNotification $notification)
+    {
+        $notification->update(['active' => !$notification->active]);
+        return redirect()->back()->with('success', 'Notification '.($notification->active ? 'activated' : 'deactivated').'.');
+    }
+
+    public function destroyNotification(\App\Models\PlatformNotification $notification)
+    {
+        $notification->delete();
+        return redirect()->route('superadmin.notifications')->with('success', 'Notification deleted.');
+    }
+
+    public function testNotification()
+    {
+        $notification = \App\Models\PlatformNotification::create([
+            'created_by'   => Auth::id(),
+            'title'        => '🧪 Test Notification',
+            'body'         => 'This is a test notification to verify the toast notification system is working correctly.',
+            'type'         => 'info',
+            'target_roles' => ['superadmin'],
+            'active'       => true,
+            'scheduled_at' => null,
+            'expires_at'   => now()->addHours(1),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'notification' => [
+                'id' => $notification->id,
+                'title' => $notification->title,
+                'body' => $notification->body,
+                'type' => $notification->type,
+                'typeIcon' => $notification->typeIcon(),
+                'typeColor' => $notification->typeColor(),
+                'createdAt' => $notification->created_at->format('M d, Y H:i')
+            ]
+        ]);
+    }
+
+    public function purgeTestData()
+    {
+        try {
+            DB::unprepared('SET FOREIGN_KEY_CHECKS=0');
+            
+            // Delete in dependency order to avoid FK constraint failures
+            DB::table('record_field_values')->truncate();
+            DB::table('dynamic_entity_values')->truncate();
+            DB::table('student_subject_assignments')->truncate();
+            DB::table('instructor_subjects')->truncate();
+            DB::table('attendance')->truncate();
+            DB::table('audit_logs')->truncate();
+            DB::table('reports')->truncate();
+            DB::table('scanner_configs')->truncate();
+            DB::table('dynamic_fields')->truncate();
+            DB::table('records')->truncate();
+            DB::table('subjects')->truncate();
+            DB::table('departments')->truncate();
+            DB::table('events')->truncate();
+            DB::table('user_invites')->truncate();
+
+            // Delete all non-superadmin users
+            User::where('is_superadmin', false)->delete();
+
+            // Delete all tenants + their avatar directories
+            Tenant::all()->each(function ($tenant) {
+                $avatarDir = public_path('avatars/' . $tenant->id);
+                if (is_dir($avatarDir)) {
+                    array_map('unlink', glob($avatarDir . '/*.*'));
+                    rmdir($avatarDir);
+                }
+            });
+            Tenant::truncate();
+
+            DB::unprepared('SET FOREIGN_KEY_CHECKS=1');
+            return redirect()->route('superadmin.dashboard')->with('success', 'All test data purged. Platform is clean.');
+        } catch (\Exception $e) {
+            DB::unprepared('SET FOREIGN_KEY_CHECKS=1');
+            return redirect()->route('superadmin.dashboard')->with('error', 'Purge failed: ' . $e->getMessage());
+        }
+    }
+
     public function approvals()
     {
         $tenants = Tenant::where('status', Tenant::STATUS_PENDING_APPROVAL)
@@ -110,6 +262,26 @@ class SuperadminController extends Controller
         }
 
         return redirect()->route('superadmin.tenants.index')->with('success', "Tenant \"{$request->org_name}\" created successfully.");
+    }
+
+public function showTenant(Tenant $tenant)
+    {
+        $stats = [
+            'users'      => $tenant->users()->count(),
+            'records'    => $tenant->records()->count(),
+            'events'     => $tenant->events()->count(),
+            'attendance' => $tenant->attendance()->count(),
+        ];
+
+        $users = $tenant->users()->orderByRaw("JSON_CONTAINS(roles, '\"admin\"') DESC")->orderBy('name')->get();
+
+        $recentAuditLogs = \App\Models\AuditLog::where('tenant_id', $tenant->id)
+            ->with('user:id,name')
+            ->latest()
+            ->limit(25)
+            ->get();
+
+        return view('superadmin.tenants.show', compact('tenant', 'stats', 'users', 'recentAuditLogs'));
     }
 
     public function editTenant(Tenant $tenant)
@@ -246,5 +418,21 @@ class SuperadminController extends Controller
         }
 
         return redirect()->route('superadmin.dashboard')->with('success', 'Stopped impersonating. Back as superadmin.');
+    }
+
+    public function previewNotification(\App\Models\PlatformNotification $notification)
+    {
+        return response()->json([
+            'success' => true,
+            'notification' => [
+                'id' => $notification->id,
+                'title' => $notification->title,
+                'body' => $notification->body,
+                'type' => $notification->type,
+                'typeIcon' => $notification->typeIcon(),
+                'typeColor' => $notification->typeColor(),
+                'createdAt' => $notification->created_at->format('M d, Y H:i')
+            ]
+        ]);
     }
 }

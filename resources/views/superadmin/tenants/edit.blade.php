@@ -13,14 +13,13 @@
         <a href="{{ route('superadmin.tenants.index') }}" class="btn btn-secondary">← Back</a>
     </div>
 
+    @if($errors->any())
+        <div class="error-box"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+    @endif
+
     {{-- Organization Details --}}
     <div class="card">
         <div class="card-header"><h3 class="card-title">Organization Details</h3></div>
-
-        @if($errors->any())
-            <div class="error-box"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
-        @endif
-
         <form method="POST" action="{{ route('superadmin.tenants.update', $tenant) }}">
             @csrf @method('PUT')
             <div style="display:flex;flex-direction:column;gap:16px;">
@@ -44,14 +43,20 @@
 
                 <div style="padding:12px 16px;background:var(--background);border-radius:8px;border:1px solid var(--border);font-size:0.875rem;">
                     <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);margin-bottom:8px;">Tenant Info</div>
-                    <div style="display:flex;flex-direction:column;gap:4px;">
-                        <div><span style="color:var(--text-secondary);">Domain:</span> <code>{{ $tenant->domain }}</code></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                        <div><span style="color:var(--text-secondary);">Domain:</span> <code style="font-size:0.8rem;">{{ $tenant->domain }}</code></div>
                         <div><span style="color:var(--text-secondary);">Users:</span> {{ $tenant->users()->count() }}</div>
                         <div><span style="color:var(--text-secondary);">Created:</span> {{ $tenant->created_at->format('M d, Y') }}</div>
+                        <div><span style="color:var(--text-secondary);">Status:</span>
+                            @php $s = $tenant->status ?? ($tenant->is_active ? 'active' : 'suspended'); @endphp
+                            <span class="badge {{ $s === 'active' ? 'badge-success' : ($s === 'pending_approval' ? 'badge-warning' : ($s === 'pending_verification' ? 'badge-primary' : 'badge-danger')) }}">
+                                {{ ucfirst(str_replace('_',' ',$s)) }}
+                            </span>
+                        </div>
                     </div>
                 </div>
 
-                <div style="display:flex;gap:12px;margin-top:8px;">
+                <div style="display:flex;gap:10px;margin-top:4px;">
                     <button type="submit" class="btn btn-primary">Save Changes</button>
                     <a href="{{ route('superadmin.tenants.index') }}" class="btn btn-secondary">Cancel</a>
                 </div>
@@ -59,13 +64,13 @@
         </form>
     </div>
 
-    {{-- Registration Review (pending/rejected only) --}}
+    {{-- Registration Review --}}
     @if(in_array($tenant->status, ['pending_verification', 'pending_approval', 'rejected']))
     <div class="card" style="border-left:4px solid {{ $tenant->status === 'pending_approval' ? 'var(--warning)' : ($tenant->status === 'rejected' ? 'var(--danger)' : 'var(--text-muted)') }};">
         <div class="card-header">
             <h3 class="card-title">Registration Review</h3>
             <span class="badge {{ $tenant->status === 'pending_approval' ? 'badge-warning' : ($tenant->status === 'rejected' ? 'badge-danger' : 'badge-primary') }}">
-                {{ ucfirst(str_replace('_', ' ', $tenant->status)) }}
+                {{ ucfirst(str_replace('_',' ',$tenant->status)) }}
             </span>
         </div>
         <div style="display:flex;flex-direction:column;gap:12px;font-size:0.875rem;">
@@ -83,15 +88,15 @@
             </div>
             @endif
             @if($tenant->status === 'pending_approval')
-            <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap;align-items:center;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <form method="POST" action="{{ route('superadmin.tenants.approve', $tenant) }}">
                     @csrf
                     <button type="submit" class="btn btn-success">✓ Approve & Activate</button>
                 </form>
-                <form method="POST" action="{{ route('superadmin.tenants.reject', $tenant) }}" id="reject-form">
+                <form method="POST" action="{{ route('superadmin.tenants.reject', $tenant) }}" id="edit-reject-form">
                     @csrf
-                    <input type="hidden" name="reason" id="reject-reason">
-                    <button type="button" class="btn btn-danger" onclick="doReject()">✕ Reject</button>
+                    <input type="hidden" name="reason">
+                    <button type="button" class="btn btn-danger" onclick="openRejectModal('edit-reject-form')">✕ Reject</button>
                 </form>
             </div>
             @elseif($tenant->status === 'rejected')
@@ -107,8 +112,9 @@
     {{-- Quick Actions --}}
     <div class="card">
         <div class="card-header"><h3 class="card-title">Quick Actions</h3></div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
-            <form method="POST" action="{{ route('superadmin.tenants.toggle', $tenant) }}">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <form method="POST" action="{{ route('superadmin.tenants.toggle', $tenant) }}"
+                  data-confirm="{{ $tenant->is_active ? 'Suspend tenant '.$tenant->name.'?' : 'Activate tenant '.$tenant->name.'?' }}">
                 @csrf
                 <button type="submit" class="btn {{ $tenant->is_active ? 'btn-warning' : 'btn-success' }}">
                     {{ $tenant->is_active ? '⏸ Suspend Tenant' : '▶ Activate Tenant' }}
@@ -133,7 +139,7 @@
         <form method="POST" action="{{ route('superadmin.tenants.destroy', $tenant) }}">
             @csrf @method('DELETE')
             <button type="submit" class="btn btn-danger"
-                data-delete="Permanently delete tenant {{ $tenant->name }}?">
+                data-delete="Permanently delete tenant {{ $tenant->name }}? This cannot be undone.">
                 Delete Tenant
             </button>
         </form>
@@ -141,13 +147,4 @@
     @endif
 
 </div>
-
-<script>
-function doReject() {
-    const reason = prompt('Rejection reason (optional):');
-    if (reason === null) return;
-    document.getElementById('reject-reason').value = reason;
-    document.getElementById('reject-form').submit();
-}
-</script>
 @endsection

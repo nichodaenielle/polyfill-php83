@@ -1,11 +1,20 @@
 @extends('layouts.app')
 @section('title', 'Subjects')
+@push('page-hint')
+<x-page-hint icon="📖" dismiss-key="subjects-index">
+    Subjects belong to departments and can have instructors assigned to them.
+    Enrolling students in a subject lets you auto-populate expected attendees when creating events.
+    @if(in_array('admin', auth()->user()->roles ?? []))
+        Click a subject to manage its instructor assignments and enrolled students.
+    @endif
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
     <div>
         <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Subjects</h1>
-        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Manage subjects and teacher assignments</p>
+        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Manage subjects and instructor assignments</p>
     </div>
     @if(in_array('admin', auth()->user()->roles ?? []))
     <a href="{{ route('subjects.create') }}" class="btn btn-primary btn-sm">+ Add Subject</a>

@@ -1,7 +1,13 @@
 @extends('layouts.app')
 
 @section('title', 'System Configuration')
-
+@push('page-hint')
+<x-page-hint icon="⚙️" dismiss-key="configuration">
+    Configure scanner behaviour, custom record fields, localization, attendance rules, and branding.
+    <strong>Dynamic Fields</strong> let you add extra fields to student, staff, or general records.
+    Changes take effect immediately — no restart needed.
+</x-page-hint>
+@endpush
 @section('content')
 <div class="config-container">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
@@ -325,8 +331,12 @@
                                         <label class="form-label">Tagline</label>
                                         <input type="text" name="org_tagline" id="org_tagline" class="form-input"
                                                value="{{ $tenant->settings['org_tagline'] ?? '' }}"
-                                               placeholder="e.g. Attendance System" maxlength="100">
-                                        <small class="form-help">Shown below the org name in the header</small>
+                                               placeholder="e.g. Attendance System" maxlength="100"
+                                               oninput="document.getElementById('tagline_count').textContent=this.value.length">
+                                        <small class="form-help" style="display:flex;justify-content:space-between;">
+                                            <span>Shown below the org name in the header</span>
+                                            <span id="tagline_count" style="color:var(--text-muted);">{{ strlen($tenant->settings['org_tagline'] ?? '') }}</span><span style="color:var(--text-muted);">/100</span>
+                                        </small>
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Primary Color</label>
@@ -1309,7 +1319,8 @@ class ConfigurationManager {
                 const input = document.getElementById('config_' + key);
                 if (!input) return;
                 if (input.type === 'checkbox') {
-                    input.checked = configs[key].config_value === 'true';
+                    const v = configs[key].config_value;
+                    input.checked = v === 'true' || v === '1' || v === true;
                 } else {
                     input.value = configs[key].config_value;
                 }

@@ -9,7 +9,7 @@ class Event extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['tenant_id', 'name', 'description', 'type', 'start_date', 'end_date', 'expected_attendees', 'status', 'attendance_mode', 'department_id', 'subject_id', 'teacher_id'];
+    protected $fillable = ['tenant_id', 'name', 'description', 'type', 'start_date', 'end_date', 'expected_attendees', 'status', 'attendance_mode', 'visibility', 'department_id', 'subject_id', 'instructor_id'];
 
     protected $casts = [
         'start_date' => 'datetime',
@@ -37,9 +37,9 @@ class Event extends Model
         return $this->belongsTo(Subject::class);
     }
 
-    public function teacher()
+    public function instructor()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'instructor_id');
     }
 
     public function attendance()

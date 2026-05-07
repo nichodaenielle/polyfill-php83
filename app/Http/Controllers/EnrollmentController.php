@@ -127,7 +127,7 @@ class EnrollmentController extends Controller
     }
 
     // JSON endpoint — get teachers for a subject (for cascading selects)
-    public function teachersForSubject(Subject $subject)
+    public function instructorsForSubject(Subject $subject)
     {
         if ($subject->tenant_id !== Auth::user()->tenant_id) {
             abort(403);

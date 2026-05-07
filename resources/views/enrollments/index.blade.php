@@ -1,5 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Enrollments')
+@push('page-hint')
+<x-page-hint icon="🎓" dismiss-key="enrollments-index">
+    Enrollments link student records to subjects. When creating an event, you can load enrolled students as expected attendees.
+    Filter by subject or status to find specific enrollments.
+    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []))
+        Use <strong>+ Enroll Student</strong> to assign a student to a subject.
+    @endif
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
@@ -47,7 +56,7 @@
         <div style="overflow-x:auto;">
             <table class="table" style="width:100%;border-collapse:collapse;">
                 <thead>
-                    <tr><th>Student</th><th>Subject</th><th>Department</th><th>Teacher</th><th>Status</th><th></th></tr>
+                    <tr><th>Student</th><th>Subject</th><th>Department</th><th>Instructor</th><th>Status</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach($enrollments as $enrollment)

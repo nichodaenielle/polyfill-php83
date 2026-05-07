@@ -43,8 +43,7 @@
                         <option value="">Select type</option>
                         <option value="student" {{ old('type', $record->type) == 'student' ? 'selected' : '' }}>Student</option>
                         <option value="staff"   {{ old('type', $record->type) == 'staff'   ? 'selected' : '' }}>Staff</option>
-                        <option value="visitor" {{ old('type', $record->type) == 'visitor' ? 'selected' : '' }}>Visitor</option>
-                        <option value="other"   {{ old('type', $record->type) == 'other'   ? 'selected' : '' }}>Other</option>
+                        <option value="general" {{ old('type', $record->type) == 'general' ? 'selected' : '' }}>General</option>
                     </select>
                 </div>
 
@@ -140,7 +139,7 @@
 </style>
 
 <script>
-const categoryMap = { student: 'student', staff: 'staff', visitor: 'general', other: 'general' };
+const categoryMap = { student: 'student', staff: 'staff', general: 'general' };
 
 // Existing field values passed from controller
 const existingFieldValues = @json($existingFieldValues ?? []);

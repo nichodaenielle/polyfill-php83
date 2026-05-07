@@ -58,11 +58,11 @@
                     </select>
                 </div>
                 <div>
-                    <label class="lbl">Teacher <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+                    <label class="lbl">Instructor <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
                     <select name="teacher_id" id="teacherSelect" class="inp">
                         <option value="">Select subject first</option>
                     </select>
-                    <small id="no-teachers-msg" style="font-size:0.7rem;color:var(--text-muted);display:none;">No teachers assigned to this subject yet.</small>
+                    <small id="no-teachers-msg" style="font-size:0.7rem;color:var(--text-muted);display:none;">No instructors assigned to this subject yet.</small>
                 </div>
                 <div>
                     <label class="lbl">Status *</label>

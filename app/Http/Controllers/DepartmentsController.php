@@ -66,7 +66,7 @@ class DepartmentsController extends Controller
         $department->load(['subjects', 'teachers']);
         $tenantId = Auth::user()->tenant_id;
         $availableTeachers = User::where('tenant_id', $tenantId)
-            ->whereJsonContains('roles', 'teacher')
+            ->whereJsonContains('roles', 'instructor')
             ->where(function ($q) use ($department) {
                 $q->whereNull('department_id')
                   ->orWhere('department_id', '!=', $department->id);
@@ -120,23 +120,23 @@ class DepartmentsController extends Controller
         return redirect()->route('departments.index')->with('success', 'Department deleted.');
     }
 
-    public function assignTeacher(Request $request, Department $department)
+    public function assignInstructor(Request $request, Department $department)
     {
         $this->authorizeDepartment($department);
-        $request->validate(['teacher_id' => 'required|exists:users,id']);
+        $request->validate(['instructor_id' => 'required|exists:users,id']);
         $tenantId = Auth::user()->tenant_id;
-        $teacher = \App\Models\User::where('tenant_id', $tenantId)->findOrFail($request->teacher_id);
-        $teacher->update(['department_id' => $department->id]);
-        return redirect()->route('departments.show', $department)->with('success', 'Teacher assigned to department.');
+        $instructor = \App\Models\User::where('tenant_id', $tenantId)->findOrFail($request->instructor_id);
+        $instructor->update(['department_id' => $department->id]);
+        return redirect()->route('departments.show', $department)->with('success', 'Instructor assigned to department.');
     }
 
-    public function removeTeacher(Department $department, \App\Models\User $teacher)
+    public function removeInstructor(Department $department, \App\Models\User $instructor)
     {
         $this->authorizeDepartment($department);
-        if ((int) $teacher->department_id === (int) $department->id) {
-            $teacher->update(['department_id' => null]);
+        if ((int) $instructor->department_id === (int) $department->id) {
+            $instructor->update(['department_id' => null]);
         }
-        return redirect()->route('departments.show', $department)->with('success', 'Teacher removed from department.');
+        return redirect()->route('departments.show', $department)->with('success', 'Instructor removed from department.');
     }
 
     private function authorizeDepartment(Department $department): void

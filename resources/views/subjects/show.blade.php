@@ -21,38 +21,38 @@
 </div>
 
 <div class="grid grid-cols-2">
-    {{-- Teachers --}}
+    {{-- Instructors --}}
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Teachers ({{ $subject->teachers->count() }})</h3>
+            <h3 class="card-title">Instructors ({{ $subject->teachers->count() }})</h3>
         </div>
-        @forelse($subject->teachers as $teacher)
+        @forelse($subject->teachers as $instructor)
             <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
                 <div style="width:32px;height:32px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:0.8rem;flex-shrink:0;">
-                    {{ substr($teacher->name, 0, 1) }}
+                    {{ substr($instructor->name, 0, 1) }}
                 </div>
                 <div style="flex:1;">
-                    <div style="font-weight:500;font-size:0.875rem;">{{ $teacher->name }}</div>
-                    <div style="font-size:0.75rem;color:var(--text-secondary);">{{ $teacher->email }}</div>
+                    <div style="font-weight:500;font-size:0.875rem;">{{ $instructor->name }}</div>
+                    <div style="font-size:0.75rem;color:var(--text-secondary);">{{ $instructor->email }}</div>
                 </div>
                 @if(in_array('admin', auth()->user()->roles ?? []))
-                <form method="POST" action="{{ route('subjects.remove-teacher', [$subject, $teacher]) }}"
-                      data-confirm="Remove {{ $teacher->name }} from this subject?">
+                <form method="POST" action="{{ route('subjects.remove-instructor', [$subject, $instructor]) }}"
+                      data-confirm="Remove {{ $instructor->name }} from this subject?">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn btn-sm btn-danger">Remove</button>
                 </form>
                 @endif
             </div>
         @empty
-            <p style="color:var(--text-muted);font-size:0.875rem;">No teachers assigned.</p>
+            <p style="color:var(--text-muted);font-size:0.875rem;">No instructors assigned.</p>
         @endforelse
 
-        @if(in_array('admin', auth()->user()->roles ?? []) && isset($availableTeachers) && $availableTeachers->isNotEmpty())
-        <form method="POST" action="{{ route('subjects.assign-teacher', $subject) }}" style="display:flex;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        @if(in_array('admin', auth()->user()->roles ?? []) && isset($availableInstructors) && $availableInstructors->isNotEmpty())
+        <form method="POST" action="{{ route('subjects.assign-instructor', $subject) }}" style="display:flex;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
             @csrf
-            <select name="teacher_id" class="form-input" style="flex:1;padding:8px 12px;" required>
-                <option value="">Assign a teacher...</option>
-                @foreach($availableTeachers as $t)
+            <select name="instructor_id" class="form-input" style="flex:1;padding:8px 12px;" required>
+                <option value="">Assign an instructor...</option>
+                @foreach($availableInstructors as $t)
                     <option value="{{ $t->id }}">{{ $t->name }}</option>
                 @endforeach
             </select>

@@ -1,7 +1,12 @@
 @extends('layouts.app')
 
 @section('title', 'Record Details')
-
+@push('page-hint')
+<x-page-hint icon="👥" dismiss-key="records-show">
+    This page shows all details for this record including identification, custom fields, and a full change history.
+    The ID Number / QR code shown here is what the scanner uses to look up this person.
+</x-page-hint>
+@endpush
 @section('content')
     <div class="container">
         <div class="page-header">

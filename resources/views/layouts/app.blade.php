@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="alternate icon" href="/favicon.ico">
+    <link rel="preload" href="/images/recap-logo-sidebar.svg" as="image" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', isset($currentTenant) && isset($currentTenant->settings['org_name']) ? $currentTenant->settings['org_name'] : config('branding.app_name')) | {{ isset($currentTenant) && isset($currentTenant->settings['org_name']) ? $currentTenant->settings['org_name'] : config('branding.app_name') }}</title>
@@ -61,6 +62,7 @@
             --secondary: #64748b;
             --accent: {{ $accentColor ?? '#3b82f6' }};
             --accent-light: {{ $accentColor ?? '#60a5fa' }};
+            --accent-rgb: {{ $accentColor ? implode(',', array_map(fn($v) => hexdec(substr($accentColor, $v, 2)) / 255 * 255, [1, 3, 5])) : '59, 130, 246' }};
             --sidebar-top: {{ $sidebarTop }};
             --sidebar-bottom: {{ $sidebarBottom }};
             --success: #10b981;
@@ -115,7 +117,7 @@
         }
 
         .sidebar-logo {
-            padding: 6px 8px 4px;
+            padding: 12px 16px 10px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             display: flex;
             align-items: center;
@@ -124,18 +126,14 @@
         }
 
         .sidebar-logo a {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0.95;
-            transition: opacity 0.2s ease;
+            display: block;
         }
 
         .sidebar-logo a:hover { opacity: 1; }
 
         .sidebar-nav {
             flex: 1;
-            padding: 12px 0;
+            padding: 8px 0;
             overflow-y: auto;
             overflow-x: hidden;
         }
@@ -185,31 +183,31 @@
         }
 
         .nav-section {
-            margin-bottom: 4px;
+            margin-bottom: 2px;
         }
 
         .nav-title {
-            padding: 12px 20px 4px;
+            padding: 8px 16px 3px;
             font-size: 0.6rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: rgba(255,255,255,0.35);
+            letter-spacing: 0.08em;
+            color: rgba(255,255,255,0.3);
         }
 
         .nav-link {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 8px 10px;
-            color: rgba(255, 255, 255, 0.65);
+            gap: 9px;
+            padding: 6px 10px;
+            color: rgba(255, 255, 255, 0.62);
             text-decoration: none;
             transition: all 0.15s ease;
             position: relative;
-            margin: 1px 8px;
-            border-radius: 7px;
+            margin: 1px 7px;
+            border-radius: 6px;
             font-weight: 500;
-            font-size: 0.8125rem;
+            font-size: 0.8rem;
         }
 
         .nav-link:hover {
@@ -218,21 +216,21 @@
         }
 
         .nav-link.active {
-            background: rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.11);
             color: white;
             border-left: 2px solid var(--accent);
             padding-left: 8px;
         }
 
         .nav-icon {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.95rem;
+            font-size: 0.85rem;
             flex-shrink: 0;
-            opacity: 0.8;
+            opacity: 0.75;
         }
 
         .nav-link.active .nav-icon,
@@ -240,17 +238,17 @@
 
         .nav-badge {
             margin-left: auto;
-            background: rgba(255, 255, 255, 0.12);
-            color: rgba(255,255,255,0.7);
-            padding: 1px 6px;
-            border-radius: 10px;
-            font-size: 0.6rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255,255,255,0.6);
+            padding: 1px 5px;
+            border-radius: 8px;
+            font-size: 0.58rem;
             font-weight: 600;
             letter-spacing: 0.03em;
         }
 
         .nav-link.active .nav-badge {
-            background: rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.18);
             color: white;
         }
 
@@ -317,10 +315,6 @@
             font-size: 0.6875rem;
             color: var(--text-muted);
             line-height: 1;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 200px;
         }
 
         .header-right {
@@ -1298,10 +1292,8 @@
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
-            <div style="padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
-                <a href="{{ route('dashboard') }}" style="display:flex;align-items:center;justify-content:center;">
-                    <img src="/images/recap-logo.svg" alt="RECAP" style="height:136px;width:auto;display:block;">
-                </a>
+            <div class="sidebar-logo">
+                <a href="{{ route('dashboard') }}" style="display:block;width:186px;height:84px;background:url('/images/recap-logo-sidebar.svg') no-repeat;background-size:202px auto;background-position:-10px -48px;filter:drop-shadow(0 0 0px #fff) drop-shadow(0 0 0px #fff) drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);opacity:0.95;transition:opacity 0.2s ease;" aria-label="RECAP Home"></a>
             </div>
 
             <nav class="sidebar-nav">
@@ -1389,8 +1381,8 @@
                     </div>
                 @endif
 
-                {{-- Teacher Navigation --}}
-                @if(in_array('teacher', auth()->user()->roles ?? []))
+                {{-- Instructor Navigation --}}
+                @if(in_array('instructor', auth()->user()->roles ?? []))
                     <div class="nav-section">
                         <div class="nav-title">Teaching</div>
                         <a href="{{ route('records.index') }}" class="nav-link {{ request()->routeIs('records*') ? 'active' : '' }}">
@@ -1399,7 +1391,7 @@
                         </a>
                         <a href="{{ route('events.index') }}" class="nav-link {{ request()->routeIs('events*') ? 'active' : '' }}">
                             <span class="nav-icon">&#x1F4C5;</span>
-                            <span>My Classes</span>
+                            <span>Events</span>
                         </a>
                         <a href="{{ route('attendance.index') }}" class="nav-link {{ request()->routeIs('attendance*') && !request()->routeIs('attendance.create') ? 'active' : '' }}">
                             <span class="nav-icon">&#x2713;</span>
@@ -1510,7 +1502,7 @@
                 @endif
 
                 {{-- Multi-role Navigation (for users with multiple roles) --}}
-                @if(count(array_intersect(['admin', 'teacher'], auth()->user()->roles ?? [])) > 1)
+                @if(count(array_intersect(['admin', 'instructor'], auth()->user()->roles ?? [])) > 1)
                     <div class="nav-section">
                         <div class="nav-title">Quick Actions</div>
                         <a href="{{ route('attendance.create') }}" class="nav-link {{ request()->routeIs('attendance.create') ? 'active' : '' }}">
@@ -1577,13 +1569,14 @@
                         </div>
                     @endif
                     <div class="user-menu">
+                        @include('layouts.notification-toast-stack')
                         <x-avatar :user="auth()->user()" :size="32" />
                         <div class="user-info">
                             <div class="user-name">{{ auth()->user()->name }}</div>
                             <div class="user-role">{{ ucfirst(implode(', ', auth()->user()->roles ?? [])) }}</div>
                         </div>
                         <a href="{{ route('profile.edit') }}" class="btn btn-ghost btn-sm">Profile</a>
-                        <form method="POST" action="{{ route('logout') }}" style="display:inline;margin:0;">
+                        <form method="POST" action="{{ route('logout') }}" style="display:inline;margin:0;" data-confirm="Are you sure you want to log out?">
                             @csrf
                             <button type="submit" class="btn btn-ghost btn-sm">Logout</button>
                         </form>
@@ -1602,6 +1595,7 @@
                 @if(session('warning'))
                     <div data-warning="{{ session('warning') }}"></div>
                 @endif
+                @stack('page-hint')
                 @yield('content')
             </div>
         </main>
@@ -1634,6 +1628,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>window._tenantId = {{ auth()->user()->tenant_id ?? 0 }};</script>
     <script>
         // Modal System
         class ModalSystem {
@@ -1867,11 +1862,12 @@
             const form = e.target;
             if (form.dataset.confirm) {
                 e.preventDefault();
+                const isLogout = form.action && form.action.includes('logout');
                 modal.show({
-                    title: 'Confirm Action',
+                    title: isLogout ? 'Log Out' : 'Confirm Action',
                     message: form.dataset.confirm,
                     type: 'confirm',
-                    confirmText: 'Continue'
+                    confirmText: isLogout ? 'Log Out' : 'Continue'
                 }).then(confirmed => {
                     if (confirmed) {
                         form.submit();
@@ -1918,6 +1914,125 @@
     .select2-container{width:100% !important;}
     .select2-container--default .select2-selection--single .select2-selection__placeholder{color:var(--text-muted);}
     </style>
+    <style>
+    .col-toggle-wrap{position:relative;display:inline-block;}
+    .col-toggle-dropdown{position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:180px;max-height:320px;overflow-y:auto;z-index:9000;padding:6px 0;display:none;}
+    .col-toggle-dropdown.open{display:block;}
+    .col-toggle-item{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:0.8rem;color:var(--text-primary);cursor:pointer;user-select:none;white-space:nowrap;}
+    .col-toggle-item:hover{background:var(--background);}
+    .col-toggle-item input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer;flex-shrink:0;}
+    </style>
+    <script>
+    window.initDynamicColumns = function(tableSlug, categories, opts) {
+        opts = opts || {};
+        var defaultCols = opts.defaultCols || [];
+        var lsKey = 'REC_' + (window._tenantId || 0) + '_' + tableSlug + '_cols';
+        var lsOk = false;
+        try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); lsOk = true; } catch(e) {}
+        var saved = {};
+        if (lsOk) { try { saved = JSON.parse(localStorage.getItem(lsKey) || '{}'); } catch(e) {} }
+
+        // Collect all column keys from the table
+        var allCols = [];
+        document.querySelectorAll('[data-col]').forEach(function(el) {
+            var k = el.dataset.col;
+            if (k && allCols.indexOf(k) === -1) allCols.push(k);
+        });
+        if (categories) {
+            categories.forEach(function(c) {
+                if (c.name && allCols.indexOf(c.name) === -1) allCols.push(c.name);
+            });
+        }
+        document.querySelectorAll('[data-dyn-field]').forEach(function(el) {
+            var k = el.dataset.dynField;
+            if (k && allCols.indexOf(k) === -1) allCols.push(k);
+        });
+
+        // Labels map
+        var labels = {};
+        document.querySelectorAll('th[data-col]').forEach(function(th) {
+            labels[th.dataset.col] = th.textContent.trim() || th.dataset.col;
+        });
+        document.querySelectorAll('th[data-dyn-field]').forEach(function(th) {
+            labels[th.dataset.dynField] = th.textContent.trim() || th.dataset.dynField;
+        });
+
+        function isVisible(col) {
+            if (col in saved) return !!saved[col];
+            return defaultCols.length ? defaultCols.indexOf(col) !== -1 : true;
+        }
+
+        function applyVisibility(col, visible) {
+            document.querySelectorAll('[data-col="'+col+'"],[data-dyn-field="'+col+'"]').forEach(function(el) {
+                el.style.display = visible ? '' : 'none';
+            });
+        }
+
+        // Apply saved/default visibility
+        allCols.forEach(function(col) {
+            applyVisibility(col, isVisible(col));
+        });
+
+        // Build dropdown for each toggle button on this table
+        document.querySelectorAll('.col-toggle-btn[data-table="'+tableSlug+'"]').forEach(function(btn) {
+            var dropdown = btn.parentElement.querySelector('.col-toggle-dropdown[data-table="'+tableSlug+'"]');
+            if (!dropdown) return;
+
+            // Populate dropdown items (skip 'actions' column)
+            dropdown.innerHTML = '';
+            allCols.filter(function(c){ return c !== 'actions'; }).forEach(function(col) {
+                var item = document.createElement('label');
+                item.className = 'col-toggle-item';
+                var cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = isVisible(col);
+                cb.addEventListener('change', function() {
+                    saved[col] = cb.checked;
+                    if (lsOk) localStorage.setItem(lsKey, JSON.stringify(saved));
+                    applyVisibility(col, cb.checked);
+                });
+                var span = document.createElement('span');
+                span.textContent = labels[col] || col.replace(/_/g,' ');
+                item.appendChild(cb);
+                item.appendChild(span);
+                dropdown.appendChild(item);
+            });
+
+            // Toggle open/close
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var isOpen = dropdown.classList.contains('open');
+                // Close all others first
+                document.querySelectorAll('.col-toggle-dropdown.open').forEach(function(d) {
+                    d.classList.remove('open');
+                    var b = d.parentElement.querySelector('.col-toggle-btn');
+                    if (b) b.setAttribute('aria-expanded','false');
+                });
+                if (!isOpen) {
+                    var rect = btn.getBoundingClientRect();
+                    dropdown.style.top  = (rect.bottom + 4) + 'px';
+                    dropdown.style.left = (rect.right - 180) + 'px';
+                    dropdown.classList.add('open');
+                    btn.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+
+        // Close on outside click
+        document.addEventListener('click', function() {
+            document.querySelectorAll('.col-toggle-dropdown.open').forEach(function(d) {
+                d.classList.remove('open');
+                var b = d.parentElement.querySelector('.col-toggle-btn');
+                if (b) b.setAttribute('aria-expanded','false');
+            });
+        });
+
+        return Promise.resolve();
+    };
+    </script>
     @stack('select2')
+    @stack('scripts')
 </body>
 </html>
+
+

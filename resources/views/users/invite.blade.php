@@ -1,5 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Invite User')
+@push('page-hint')
+<x-page-hint icon="✉️" dismiss-key="users-invite">
+    Enter the invitee's email and assign their role. A unique join link is generated — copy and share it.
+    Links expire in <strong>48 hours</strong> and are single-use. Generating a new invite for the same email cancels the previous one.
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="max-width:680px;margin:0 auto;">

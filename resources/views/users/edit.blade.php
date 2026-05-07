@@ -88,6 +88,27 @@
                     </label>
                 </div>
 
+                @if(isset($records) && $records->isNotEmpty())
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label class="form-label" for="linked_record_id">Linked Student Record</label>
+                    <select id="linked_record_id" name="linked_record_id" class="form-input">
+                        <option value="">— Not linked —</option>
+                        @foreach($records as $record)
+                            <option value="{{ $record->id }}"
+                                {{ old('linked_record_id', $user->linked_record_id) == $record->id ? 'selected' : '' }}>
+                                {{ $record->name }}{{ $record->qr_code ? ' · ' . $record->qr_code : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <small style="font-size:0.75rem;color:var(--text-secondary);">Links this user account to a student record for attendance tracking.</small>
+                    @if($user->studentRecord)
+                        <div style="font-size:0.75rem;color:var(--success);margin-top:2px;">✓ Currently linked to: <strong>{{ $user->studentRecord->name }}</strong></div>
+                    @else
+                        <div style="font-size:0.75rem;color:var(--danger);margin-top:2px;">✕ No record linked — student cannot track attendance.</div>
+                    @endif
+                </div>
+                @endif
+
                 <div style="display:flex;gap:12px;margin-top:8px;">
                     <button type="submit" class="btn btn-primary">Save Changes</button>
                     <a href="{{ route('users.index') }}" class="btn btn-secondary">Cancel</a>
@@ -131,4 +152,17 @@
 }
 .form-label { font-size: 0.875rem; font-weight: 500; color: var(--text-primary); }
 </style>
+@push('select2')
+@if(isset($records) && $records->isNotEmpty())
+<script>
+$(function(){
+    $('#linked_record_id').select2({
+        placeholder: '— Not linked —',
+        allowClear: true,
+        width: '100%',
+    });
+});
+</script>
+@endif
+@endpush
 @endsection

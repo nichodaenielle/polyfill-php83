@@ -1,5 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Users')
+@push('page-hint')
+<x-page-hint icon="🧑‍💼" dismiss-key="users-index">
+    Manage all users in your organization. Use <strong>+ Add User</strong> to create an account directly, or <strong>Invite</strong> to send a join link via email.
+    You cannot edit your own account here — use <a href="{{ route('profile.edit') }}">Profile</a> instead.
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">

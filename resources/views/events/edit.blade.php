@@ -10,7 +10,7 @@
                 <h3 class="card-title">Edit Event</h3>
                 <p class="card-subtitle">{{ $event->name }}</p>
             </div>
-            <a href="{{ route('events.show', $event->id) }}" class="btn btn-secondary">← Back</a>
+            <a href="{{ route('events.index') }}" class="btn btn-secondary">← Back</a>
         </div>
 
         @if ($errors->any())
@@ -43,14 +43,14 @@
                 <div style="display:flex;flex-direction:column;gap:6px;">
                     <label class="form-label" for="start_date">Start Date & Time *</label>
                     <input type="datetime-local" id="start_date" name="start_date" required
-                           value="{{ old('start_date', \Illuminate\Support\Carbon::parse($event->start_date)->format('Y-m-d\TH:i')) }}"
+                           value="{{ old('start_date', \Carbon\Carbon::parse($event->start_date)->setTimezone(config('app.timezone'))->format('Y-m-d\TH:i')) }}"
                            style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;">
                 </div>
 
                 <div style="display:flex;flex-direction:column;gap:6px;">
                     <label class="form-label" for="end_date">End Date & Time *</label>
                     <input type="datetime-local" id="end_date" name="end_date" required
-                           value="{{ old('end_date', \Illuminate\Support\Carbon::parse($event->end_date)->format('Y-m-d\TH:i')) }}"
+                           value="{{ old('end_date', \Carbon\Carbon::parse($event->end_date)->setTimezone(config('app.timezone'))->format('Y-m-d\TH:i')) }}"
                            style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;">
                 </div>
 
@@ -74,6 +74,16 @@
                     </select>
                     <small style="color:var(--text-secondary);font-size:0.75rem;">Single: one scan marks attendance. Time In/Out: first scan = time in, second scan = time out.</small>
                 </div>
+
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label class="form-label" for="visibility">Visibility *</label>
+                    <select id="visibility" name="visibility" required
+                            style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;">
+                        <option value="public"   {{ old('visibility', $event->visibility ?? 'public') === 'public'   ? 'selected' : '' }}>🌐 Public — visible to all students</option>
+                        <option value="enrolled" {{ old('visibility', $event->visibility ?? 'public') === 'enrolled' ? 'selected' : '' }}>🔒 Enrolled — only expected attendees</option>
+                    </select>
+                    <small style="color:var(--text-secondary);font-size:0.75rem;">Enrolled requires expected attendees to be set on this event.</small>
+                </div>
             </div>
 
             <div style="display:flex;flex-direction:column;gap:6px;">
@@ -86,35 +96,35 @@
             @if(isset($departments) && $departments->count() > 0)
             <div style="border:1px solid var(--border);border-radius:8px;padding:16px;">
                 <div style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);margin-bottom:12px;">Academic Hierarchy (Optional)</div>
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
-                    <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:12px;">
+                    <div style="display:flex;flex-direction:column;gap:6px;min-width:0;">
                         <label class="form-label">Department</label>
-                        <select name="department_id" id="dept_select">
+                        <select name="department_id" id="dept_select" style="overflow:hidden;text-overflow:ellipsis;">
                             <option value="">None</option>
                             @foreach($departments as $dept)
                                 <option value="{{ $dept->id }}" {{ old('department_id', $event->department_id) == $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div style="display:flex;flex-direction:column;gap:6px;">
+                    <div style="display:flex;flex-direction:column;gap:6px;min-width:0;">
                         <label class="form-label">Subject</label>
-                        <select name="subject_id" id="subject_select">
+                        <select name="subject_id" id="subject_select" style="overflow:hidden;text-overflow:ellipsis;">
                             <option value="">None</option>
                             @foreach($subjects as $subject)
                                 <option value="{{ $subject->id }}" {{ old('subject_id', $event->subject_id) == $subject->id ? 'selected' : '' }}>{{ $subject->name }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div style="display:flex;flex-direction:column;gap:6px;">
-                        <label class="form-label">Teacher</label>
+                    <div style="display:flex;flex-direction:column;gap:6px;min-width:0;">
+                        <label class="form-label">Instructor</label>
                         @if(isset($isTeacher) && $isTeacher)
-                            <input type="hidden" name="teacher_id" value="{{ auth()->id() }}">
-                            <input type="text" value="{{ auth()->user()->name }}" disabled style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;background:var(--background);color:var(--text-muted);">
+                            <input type="hidden" name="instructor_id" value="{{ auth()->id() }}">
+                            <input type="text" value="{{ auth()->user()->name }}" disabled style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:0.875rem;background:var(--background);color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;">
                         @else
-                            <select name="teacher_id" id="teacher_select">
+                            <select name="instructor_id" id="instructor_select" style="overflow:hidden;text-overflow:ellipsis;">
                                 <option value="">None</option>
                                 @foreach($teachers as $teacher)
-                                    <option value="{{ $teacher->id }}" {{ old('teacher_id', $event->teacher_id) == $teacher->id ? 'selected' : '' }}>{{ $teacher->name }}</option>
+                                    <option value="{{ $teacher->id }}" {{ old('instructor_id', $event->instructor_id) == $teacher->id ? 'selected' : '' }}>{{ $teacher->name }}</option>
                                 @endforeach
                             </select>
                         @endif
@@ -122,7 +132,7 @@
                 </div>
 
                 <!-- Expected Attendees from Subject -->
-                <div id="expected-attendees-section" style="{{ $event->subject_id ? '' : 'display:none;' }}margin-top:12px;">
+                <div id="expected-attendees-section" style="margin-top:12px;{{ $event->subject_id ? '' : 'display:none;' }}">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                         <label class="form-label" style="margin:0;">Expected Attendees</label>
                         <button type="button" id="load-enrolled-btn" class="btn btn-sm btn-secondary">Load enrolled students</button>
@@ -150,7 +160,7 @@
 
             <div style="display:flex;gap:12px;padding-top:8px;border-top:1px solid var(--border);">
                 <button type="submit" class="btn btn-primary">Update Event</button>
-                <a href="{{ route('events.show', $event->id) }}" class="btn btn-secondary">Cancel</a>
+                <a href="{{ route('events.index') }}" class="btn btn-secondary">Cancel</a>
             </div>
         </form>
     </div>
@@ -163,7 +173,7 @@ $(function(){
     $('#dept_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     $('#subject_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     @if(!isset($isTeacher) || !$isTeacher)
-    if ($('#teacher_select').length) $('#teacher_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
+    if ($('#instructor_select').length) $('#instructor_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     @endif
 
     $('#subject_select').on('change', function() {

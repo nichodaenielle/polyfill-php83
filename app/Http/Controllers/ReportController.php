@@ -18,7 +18,7 @@ class ReportController extends Controller
     {
         $tenantId  = Auth::user()->tenant_id;
         $userRoles = Auth::user()->roles ?? [];
-        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'teacher'], $userRoles);
+        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'instructor'], $userRoles);
 
         if ($isStudentOnly) {
             return $this->studentReportsPage();
@@ -104,7 +104,6 @@ class ReportController extends Controller
         $report->delete();
         $this->logAudit('delete', 'reports', $report->id, $oldValues, null);
 
-        // Fix 1.9 — use reports.index not route('reports.index')
         return redirect()->route('reports.index')->with('success', 'Report deleted successfully.');
     }
 
@@ -113,7 +112,7 @@ class ReportController extends Controller
         if ($report->tenant_id !== Auth::user()->tenant_id) abort(403);
 
         $userRoles = Auth::user()->roles ?? [];
-        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'teacher'], $userRoles);
+        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'instructor'], $userRoles);
         if ($isStudentOnly) abort(403);
 
         $data     = is_array($report->data) ? $report->data : [];

@@ -1,10 +1,37 @@
 <?php $__env->startSection('title', 'Subjects'); ?>
+<?php $__env->startPush('page-hint'); ?>
+<?php if (isset($component)) { $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.page-hint','data' => ['icon' => '📖','dismissKey' => 'subjects-index']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('page-hint'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['icon' => '📖','dismiss-key' => 'subjects-index']); ?>
+    Subjects belong to departments and can have instructors assigned to them.
+    Enrolling students in a subject lets you auto-populate expected attendees when creating events.
+    <?php if(in_array('admin', auth()->user()->roles ?? [])): ?>
+        Click a subject to manage its instructor assignments and enrolled students.
+    <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $attributes = $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $component = $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php $__env->stopPush(); ?>
 <?php $__env->startSection('content'); ?>
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
     <div>
         <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Subjects</h1>
-        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Manage subjects and teacher assignments</p>
+        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Manage subjects and instructor assignments</p>
     </div>
     <?php if(in_array('admin', auth()->user()->roles ?? [])): ?>
     <a href="<?php echo e(route('subjects.create')); ?>" class="btn btn-primary btn-sm">+ Add Subject</a>

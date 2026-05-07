@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Traits\LogsAudit;
+use App\Traits\AppliesTenantTimezone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -11,8 +12,8 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    use LogsAudit;
-    private const ASSIGNABLE_ROLES = ['admin', 'staff', 'teacher', 'student'];
+    use LogsAudit, AppliesTenantTimezone;
+    private const ASSIGNABLE_ROLES = ['admin', 'staff', 'instructor', 'student'];
 
     public function index(Request $request)
     {
@@ -74,8 +75,11 @@ class UserController extends Controller
     public function edit(User $user)
     {
         $this->authorizeUser($user);
-
-        return view('users.edit', ['user' => $user, 'roles' => self::ASSIGNABLE_ROLES]);
+        $tenantId = Auth::user()->tenant_id;
+        $records  = in_array('student', $user->roles ?? [])
+            ? \App\Models\Record::where('tenant_id', $tenantId)->where('type','student')->orderBy('name')->get(['id','name','qr_code'])
+            : collect();
+        return view('users.edit', ['user' => $user, 'roles' => self::ASSIGNABLE_ROLES, 'records' => $records]);
     }
 
     public function update(Request $request, User $user)
@@ -89,17 +93,19 @@ class UserController extends Controller
             'password' => 'nullable|string|min:8|confirmed',
             'roles'    => 'required|array|min:1',
             'roles.*'  => 'in:' . implode(',', self::ASSIGNABLE_ROLES),
-            'is_active' => 'boolean',
-            'avatar'   => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+            'is_active'        => 'boolean',
+            'avatar'           => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+            'linked_record_id' => 'nullable|exists:records,id',
         ]);
 
         $old = ['name' => $user->name, 'email' => $user->email, 'roles' => $user->roles, 'is_active' => $user->is_active];
 
         $data = [
-            'name'      => $request->name,
-            'email'     => $request->email,
-            'roles'     => $request->roles,
-            'is_active' => $request->boolean('is_active'),
+            'name'             => $request->name,
+            'email'            => $request->email,
+            'roles'            => $request->roles,
+            'is_active'        => $request->boolean('is_active'),
+            'linked_record_id' => $request->input('linked_record_id') ?: null,
         ];
 
         if ($request->hasFile('avatar')) {

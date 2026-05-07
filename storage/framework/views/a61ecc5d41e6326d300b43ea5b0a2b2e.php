@@ -1,4 +1,31 @@
 <?php $__env->startSection('title', 'Departments'); ?>
+<?php $__env->startPush('page-hint'); ?>
+<?php if (isset($component)) { $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.page-hint','data' => ['icon' => '🏫','dismissKey' => 'departments-index']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('page-hint'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['icon' => '🏫','dismiss-key' => 'departments-index']); ?>
+    Departments group subjects and instructors into academic units.
+    Click a department to view its instructors and subjects, or assign instructors to it.
+    <?php if(in_array('admin', auth()->user()->roles ?? [])): ?>
+        Use <strong>+ Add Department</strong> to create a new one.
+    <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $attributes = $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $component = $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php $__env->stopPush(); ?>
 <?php $__env->startSection('content'); ?>
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
@@ -40,7 +67,7 @@
         <div style="overflow-x:auto;">
             <table class="table" style="width:100%;border-collapse:collapse;">
                 <thead>
-                    <tr><th>Code</th><th>Name</th><th>Description</th><th>Teachers</th><th>Subjects</th><th></th></tr>
+                    <tr><th>Code</th><th>Name</th><th>Description</th><th>Instructors</th><th>Subjects</th><th></th></tr>
                 </thead>
                 <tbody>
                     <?php $__currentLoopData = $departments; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $dept): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>

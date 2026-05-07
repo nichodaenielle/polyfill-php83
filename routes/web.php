@@ -36,6 +36,9 @@ Route::post('/join/{token}', [\App\Http\Controllers\InviteController::class, 're
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+// Stop impersonating — must be outside superadmin middleware (current auth is the tenant admin)
+Route::middleware(['auth'])->post('/superadmin/stop-impersonating', [\App\Http\Controllers\SuperadminController::class, 'stopImpersonating'])->name('superadmin.stop-impersonating');
+
 // Superadmin routes
 Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/approvals', [\App\Http\Controllers\SuperadminController::class, 'approvals'])->name('approvals');
@@ -43,17 +46,40 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::get('/tenants', [\App\Http\Controllers\SuperadminController::class, 'tenants'])->name('tenants.index');
     Route::get('/tenants/create', [\App\Http\Controllers\SuperadminController::class, 'createTenant'])->name('tenants.create');
     Route::post('/tenants', [\App\Http\Controllers\SuperadminController::class, 'storeTenant'])->name('tenants.store');
+    Route::get('/tenants/{tenant}', [\App\Http\Controllers\SuperadminController::class, 'showTenant'])->name('tenants.show');
     Route::get('/tenants/{tenant}/edit', [\App\Http\Controllers\SuperadminController::class, 'editTenant'])->name('tenants.edit');
     Route::put('/tenants/{tenant}', [\App\Http\Controllers\SuperadminController::class, 'updateTenant'])->name('tenants.update');
     Route::delete('/tenants/{tenant}', [\App\Http\Controllers\SuperadminController::class, 'destroyTenant'])->name('tenants.destroy');
     Route::post('/tenants/{tenant}/toggle', [\App\Http\Controllers\SuperadminController::class, 'toggleTenant'])->name('tenants.toggle');
     Route::post('/tenants/{tenant}/approve', [\App\Http\Controllers\SuperadminController::class, 'approveTenant'])->name('tenants.approve');
     Route::post('/tenants/{tenant}/reject', [\App\Http\Controllers\SuperadminController::class, 'rejectTenant'])->name('tenants.reject');
+    Route::post('/purge', [\App\Http\Controllers\SuperadminController::class, 'purgeTestData'])->name('purge');
+    Route::get('/notifications', [\App\Http\Controllers\SuperadminController::class, 'notifications'])->name('notifications');
+    Route::get('/notifications/create', [\App\Http\Controllers\SuperadminController::class, 'createNotification'])->name('notifications.create');
+    Route::post('/notifications', [\App\Http\Controllers\SuperadminController::class, 'storeNotification'])->name('notifications.store');
+    Route::get('/notifications/{notification}/edit', [\App\Http\Controllers\SuperadminController::class, 'editNotification'])->name('notifications.edit');
+    Route::put('/notifications/{notification}', [\App\Http\Controllers\SuperadminController::class, 'updateNotification'])->name('notifications.update');
+    Route::post('/notifications/{notification}/toggle', [\App\Http\Controllers\SuperadminController::class, 'toggleNotification'])->name('notifications.toggle');
+    Route::delete('/notifications/{notification}', [\App\Http\Controllers\SuperadminController::class, 'destroyNotification'])->name('notifications.destroy');
+    Route::post('/notifications/test', [\App\Http\Controllers\SuperadminController::class, 'testNotification'])->name('notifications.test');
     Route::post('/tenants/{tenant}/impersonate', [\App\Http\Controllers\SuperadminController::class, 'impersonate'])->name('impersonate');
-    Route::post('/stop-impersonating', [\App\Http\Controllers\SuperadminController::class, 'stopImpersonating'])->name('stop-impersonating');
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'history'])->name('notifications.history');
+    
+    Route::post('/notifications/{notification}/read', function (\App\Models\PlatformNotification $notification) {
+        \App\Models\PlatformNotificationRead::firstOrCreate([
+            'notification_id' => $notification->id,
+            'user_id'         => auth()->id(),
+        ], ['read_at' => now()]);
+        return response()->json(['success' => true]);
+    })->name('notifications.read');
+
+    Route::post('/notifications/{notification}/preview', [\App\Http\Controllers\SuperadminController::class, 'previewNotification'])->name('notifications.preview');
+
+    Route::get('/sse/notifications', [\App\Http\Controllers\SseController::class, 'notifications'])->name('sse.notifications');
+
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Profile routes — all authenticated users
@@ -100,16 +126,15 @@ Route::middleware('auth')->group(function () {
 
         // Department hierarchy — admin only for CRUD
         Route::resource('departments', \App\Http\Controllers\DepartmentsController::class)->except(['index', 'show']);
-        Route::post('/departments/{department}/assign-teacher', [\App\Http\Controllers\DepartmentsController::class, 'assignTeacher'])->name('departments.assign-teacher');
-        Route::delete('/departments/{department}/teachers/{teacher}', [\App\Http\Controllers\DepartmentsController::class, 'removeTeacher'])->name('departments.remove-teacher');
+        Route::post('/departments/{department}/assign-instructor', [\App\Http\Controllers\DepartmentsController::class, 'assignInstructor'])->name('departments.assign-instructor');
+        Route::delete('/departments/{department}/instructors/{instructor}', [\App\Http\Controllers\DepartmentsController::class, 'removeInstructor'])->name('departments.remove-instructor');
         Route::resource('subjects', \App\Http\Controllers\SubjectsController::class)->except(['index', 'show']);
-        Route::post('/subjects/{subject}/assign-teacher', [\App\Http\Controllers\SubjectsController::class, 'assignTeacher'])->name('subjects.assign-teacher');
-        Route::delete('/subjects/{subject}/teachers/{teacher}', [\App\Http\Controllers\SubjectsController::class, 'removeTeacher'])->name('subjects.remove-teacher');
+        Route::post('/subjects/{subject}/assign-instructor', [\App\Http\Controllers\SubjectsController::class, 'assignInstructor'])->name('subjects.assign-instructor');
+        Route::delete('/subjects/{subject}/instructors/{instructor}', [\App\Http\Controllers\SubjectsController::class, 'removeInstructor'])->name('subjects.remove-instructor');
         // enrollments destroy/update — admin only
         Route::resource('enrollments', \App\Http\Controllers\EnrollmentController::class)->only(['destroy', 'update']);
 
-        // Fix 1.4 / stubcode — events CRUD for admin and teacher (ownership enforced in controller)
-        Route::resource('events', \App\Http\Controllers\EventController::class)->except(['index', 'show']);
+        // events edit/update/destroy handled in role:admin,staff,teacher group below
 
         // Fix 1.6 — attendance edit/update/destroy restricted to admin only
         Route::resource('attendance', \App\Http\Controllers\AttendanceController::class)->only(['edit', 'update', 'destroy']);
@@ -138,9 +163,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/{report}/export', [\App\Http\Controllers\ReportController::class, 'export'])->name('reports.export');
     });
 
-    // Admin, Staff & Teacher — attendance create/store, dept/subject/enrollment read-only
-    Route::middleware('role:admin,staff,teacher')->group(function () {
-        Route::get('/records/fields/{category}', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('records.fields.teacher');
+    // Admin, Staff & Instructor — attendance create/store, dept/subject/enrollment read-only
+    Route::middleware('role:admin,staff,instructor')->group(function () {
+        Route::get('/records/fields/{category}', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('records.fields.instructor');
         Route::resource('attendance', \App\Http\Controllers\AttendanceController::class)->only(['create', 'store']);
         // Dept / subject / enrollment read-only
         Route::get('/departments', [\App\Http\Controllers\DepartmentsController::class, 'index'])->name('departments.index');
@@ -148,10 +173,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/subjects', [\App\Http\Controllers\SubjectsController::class, 'index'])->name('subjects.index');
         Route::get('/subjects/{subject}', [\App\Http\Controllers\SubjectsController::class, 'show'])->name('subjects.show');
         Route::get('/enrollments', [\App\Http\Controllers\EnrollmentController::class, 'index'])->name('enrollments.index');
-        Route::get('/subjects/{subject}/teachers', [\App\Http\Controllers\EnrollmentController::class, 'teachersForSubject'])->name('subjects.teachers');
+        Route::get('/subjects/{subject}/instructors', [\App\Http\Controllers\EnrollmentController::class, 'instructorsForSubject'])->name('subjects.instructors');
         Route::get('/subjects/{subject}/enrolled-records', [\App\Http\Controllers\EnrollmentController::class, 'enrolledRecordsForSubject'])->name('subjects.enrolled-records');
-        // stubcode — teacher can create/store events (ownership enforced in controller)
-        Route::resource('events', \App\Http\Controllers\EventController::class)->only(['create', 'store']);
+        // stubcode — instructor can create/store/edit/update/destroy own events (ownership enforced in controller)
+        Route::resource('events', \App\Http\Controllers\EventController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
     });
 
     // Admin & Staff — enrollment create/store
@@ -160,7 +185,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Shared read-only routes — all authenticated roles
-    Route::middleware('role:student,staff,teacher,admin')->group(function () {
+    Route::middleware('role:student,staff,instructor,admin')->group(function () {
         Route::get('/events', [\App\Http\Controllers\EventController::class, 'index'])->name('events.index');
         Route::get('/events/{event}', [\App\Http\Controllers\EventController::class, 'show'])->name('events.show');
 

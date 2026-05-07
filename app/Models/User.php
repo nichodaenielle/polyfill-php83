@@ -21,6 +21,7 @@ class User extends Authenticatable
     protected $fillable = [
         'tenant_id',
         'department_id',
+        'linked_record_id',
         'name',
         'email',
         'password',
@@ -60,6 +61,12 @@ class User extends Authenticatable
     public function getStudentRecordAttribute()
     {
         if (!$this->tenant_id) return null;
+        // Explicit link takes priority
+        if ($this->linked_record_id) {
+            return \App\Models\Record::where('tenant_id', $this->tenant_id)
+                ->find($this->linked_record_id);
+        }
+        // Fall back to email-based matching
         return \App\Models\Record::where('tenant_id', $this->tenant_id)
             ->where(function ($q) {
                 $q->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.email')) = ?", [$this->email])
@@ -107,7 +114,7 @@ class User extends Authenticatable
 
     public function subjects()
     {
-        return $this->belongsToMany(Subject::class, 'teacher_subjects');
+        return $this->belongsToMany(Subject::class, 'instructor_subjects');
     }
 
     public function studentAssignments()

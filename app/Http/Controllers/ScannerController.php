@@ -19,10 +19,19 @@ class ScannerController extends Controller
         $tenantId = Auth::user()->tenant_id;
         $this->applyTenantTimezone();
         $now    = now();
-        $events = Event::where('tenant_id', $tenantId)
+        $user   = Auth::user();
+        $isInstructorOnly = in_array('instructor', $user->roles ?? []) && !in_array('admin', $user->roles ?? []);
+
+        $query = Event::where('tenant_id', $tenantId)
             ->where('status', 'active')
-            ->where(fn($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $now))
-            ->orderByDesc('start_date')
+            ->where(fn($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $now));
+
+        // Instructors only see their own events in the scanner
+        if ($isInstructorOnly) {
+            $query->where('instructor_id', $user->id);
+        }
+
+        $events = $query->orderByDesc('start_date')
             ->get(['id', 'name', 'start_date', 'end_date', 'attendance_mode']);
 
         return view('scanner', compact('events'));

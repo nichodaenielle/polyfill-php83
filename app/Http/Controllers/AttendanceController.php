@@ -6,30 +6,40 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Record;
 use App\Traits\LogsAudit;
+use App\Traits\AppliesTenantTimezone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AttendanceController extends Controller
 {
-    use LogsAudit;
+    use LogsAudit, AppliesTenantTimezone;
+
     public function index(Request $request)
     {
+        $this->applyTenantTimezone();
         $tenantId = Auth::user()->tenant_id;
         $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
+        $user     = Auth::user();
+        $userRoles = $user->roles ?? [];
 
         $query = Attendance::with(['record', 'event'])
             ->where('tenant_id', $tenantId);
 
         // Students only see their own attendance
-        $userRoles = Auth::user()->roles ?? [];
-        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'teacher'], $userRoles);
+        $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'instructor'], $userRoles);
         if ($isStudentOnly) {
-            $studentRecord = Auth::user()->studentRecord;
+            $studentRecord = $user->studentRecord;
             if ($studentRecord) {
                 $query->where('record_id', $studentRecord->id);
             } else {
                 $query->whereRaw('1=0');
             }
+        }
+
+        // Instructors only see attendance from their own events
+        $isInstructorOnly = in_array('instructor', $userRoles) && !in_array('admin', $userRoles);
+        if ($isInstructorOnly) {
+            $query->whereHas('event', fn($q) => $q->where('instructor_id', $user->id));
         }
 
         if ($request->filled('event_id')) {
@@ -46,7 +56,12 @@ class AttendanceController extends Controller
 
         $attendances = $query->with(['dynamicValues.dynamicField'])->orderByDesc('created_at')->paginate($perPage)->withQueryString();
 
-        $events = Event::where('tenant_id', $tenantId)->orderByDesc('start_date')->get(['id', 'name']);
+        // Instructors only see events they created
+        $eventsQuery = Event::where('tenant_id', $tenantId)->orderByDesc('start_date');
+        if ($isInstructorOnly) {
+            $eventsQuery->where('instructor_id', $user->id);
+        }
+        $events = $eventsQuery->get(['id', 'name']);
 
         $tableSlug     = 'attendance';
         $categories    = [];
@@ -57,11 +72,20 @@ class AttendanceController extends Controller
 
     public function create()
     {
-        $tenantId = Auth::user()->tenant_id;
-        $events = Event::where('tenant_id', $tenantId)
+        $tenantId  = Auth::user()->tenant_id;
+        $user      = Auth::user();
+        $isInstructor = in_array('instructor', $user->roles ?? []) && !in_array('admin', $user->roles ?? []);
+
+        $eventsQuery = Event::where('tenant_id', $tenantId)
             ->whereIn('status', ['active', 'upcoming'])
-            ->orderByDesc('start_date')
-            ->get();
+            ->orderByDesc('start_date');
+
+        // Instructors only mark attendance for their own events
+        if ($isInstructor) {
+            $eventsQuery->where('instructor_id', $user->id);
+        }
+
+        $events  = $eventsQuery->get();
         $records = Record::where('tenant_id', $tenantId)
             ->orderBy('name')
             ->get(['id', 'name', 'type', 'qr_code']);
@@ -98,7 +122,11 @@ class AttendanceController extends Controller
             'marked_by'  => Auth::id(),
         ]);
 
-        $this->logAudit('create', 'attendance', $attendance->id, null, $attendance->toArray());
+        $snapshot = $attendance->toArray();
+        $snapshot['event_name']  = $attendance->event?->name;
+        $snapshot['record_name'] = $attendance->record?->name;
+        $snapshot['marked_by_name'] = Auth::user()->name;
+        $this->logAudit('create', 'attendance', $attendance->id, null, $snapshot);
 
         return redirect()->route('attendance.index')->with('success', 'Attendance marked successfully.');
     }
@@ -117,12 +145,24 @@ class AttendanceController extends Controller
         if ($attendance->tenant_id !== Auth::user()->tenant_id) {
             abort(403);
         }
+        $user = Auth::user();
+        $userRoles = $user->roles ?? [];
+        $isInstructorOnly = in_array('instructor', $userRoles) && !in_array('admin', $userRoles);
+
+        // Instructors can only edit attendance from their own events
+        if ($isInstructorOnly && $attendance->event->instructor_id !== $user->id) {
+            abort(403);
+        }
+
         $tenantId = Auth::user()->tenant_id;
         // Load all non-inactive events so past attendance events still appear
-        $events = Event::where('tenant_id', $tenantId)
+        $eventsQuery = Event::where('tenant_id', $tenantId)
             ->where('status', '!=', 'inactive')
-            ->orderByDesc('start_date')
-            ->get();
+            ->orderByDesc('start_date');
+        if ($isInstructorOnly) {
+            $eventsQuery->where('instructor_id', $user->id);
+        }
+        $events = $eventsQuery->get();
         $records = Record::where('tenant_id', $tenantId)
             ->orderBy('name')
             ->get(['id', 'name', 'type', 'qr_code']);
@@ -135,6 +175,14 @@ class AttendanceController extends Controller
         if ($attendance->tenant_id !== Auth::user()->tenant_id) {
             abort(403);
         }
+        $user = Auth::user();
+        $userRoles = $user->roles ?? [];
+        $isInstructorOnly = in_array('instructor', $userRoles) && !in_array('admin', $userRoles);
+
+        // Instructors can only update attendance from their own events
+        if ($isInstructorOnly && $attendance->event->instructor_id !== $user->id) {
+            abort(403);
+        }
 
         $request->validate([
             'event_id'  => 'required|exists:events,id',
@@ -143,10 +191,19 @@ class AttendanceController extends Controller
         ]);
 
         $oldValues = $attendance->toArray();
+        $oldValues['event_name']  = $attendance->event?->name;
+        $oldValues['record_name'] = $attendance->record?->name;
+        $oldValues['marked_by_name'] = optional(\App\Models\User::find($attendance->marked_by))->name;
 
         $attendance->update($request->only(['event_id', 'record_id', 'status']));
+        $attendance->load(['event', 'record']);
 
-        $this->logAudit('update', 'attendance', $attendance->id, $oldValues, $attendance->toArray());
+        $newValues = $attendance->toArray();
+        $newValues['event_name']  = $attendance->event?->name;
+        $newValues['record_name'] = $attendance->record?->name;
+        $newValues['marked_by_name'] = optional(\App\Models\User::find($attendance->marked_by))->name;
+
+        $this->logAudit('update', 'attendance', $attendance->id, $oldValues, $newValues);
 
         return redirect()->route('attendance.show', $attendance->id)->with('success', 'Attendance updated successfully.');
     }
@@ -156,8 +213,20 @@ class AttendanceController extends Controller
         if ($attendance->tenant_id !== Auth::user()->tenant_id) {
             abort(403);
         }
+        $user = Auth::user();
+        $userRoles = $user->roles ?? [];
+        $isInstructorOnly = in_array('instructor', $userRoles) && !in_array('admin', $userRoles);
 
+        // Instructors can only delete attendance from their own events
+        if ($isInstructorOnly && $attendance->event->instructor_id !== $user->id) {
+            abort(403);
+        }
+
+        $attendance->load(['event', 'record']);
         $oldValues = $attendance->toArray();
+        $oldValues['event_name']  = $attendance->event?->name;
+        $oldValues['record_name'] = $attendance->record?->name;
+        $oldValues['marked_by_name'] = optional(\App\Models\User::find($attendance->marked_by))->name;
         $attendance->delete();
 
         $this->logAudit('delete', 'attendance', $attendance->id, $oldValues, null);

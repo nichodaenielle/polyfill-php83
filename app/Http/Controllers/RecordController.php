@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Record;
 use App\Traits\LogsAudit;
+use App\Traits\AppliesTenantTimezone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class RecordController extends Controller
 {
-    use LogsAudit;
+    use LogsAudit, AppliesTenantTimezone;
+
     public function index(Request $request)
     {
+        $this->applyTenantTimezone();
         $tenantId = Auth::user()->tenant_id;
         $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
 
@@ -28,14 +31,14 @@ class RecordController extends Controller
         }
 
         $records = $query->with(['fieldValues.dynamicField'])->orderByDesc('created_at')->paginate($perPage)->withQueryString();
-        $tableSlug  = 'records';
-        $categories = ['student', 'staff', 'general'];
+        $tableSlug     = 'records';
+        $categories    = ['student', 'staff', 'general'];
         $dynamicFields = \App\Models\DynamicField::where('tenant_id', $tenantId)
             ->where('active', true)->whereIn('category', $categories)
             ->orderBy('sort_order')->get();
+
         return view('records', compact('records', 'perPage', 'tableSlug', 'categories', 'dynamicFields'));
     }
-
 
     public function create()
     {
@@ -47,7 +50,7 @@ class RecordController extends Controller
         $tenantId = Auth::user()->tenant_id;
 
         $request->validate([
-            'type'           => 'required|string|max:50',
+            'type'           => 'required|in:student,staff,general',
             'name'           => 'required|string|max:255',
             'email'          => 'nullable|email|max:255',
             'phone'          => 'nullable|string|max:20',
@@ -122,7 +125,6 @@ class RecordController extends Controller
             abort(403);
         }
 
-        // Load existing dynamic field values keyed by field name for the view
         $existingFieldValues = \App\Models\RecordFieldValue::with('dynamicField')
             ->where('record_id', $record->id)
             ->get()
@@ -140,7 +142,7 @@ class RecordController extends Controller
         }
 
         $request->validate([
-            'type'           => 'required|string|max:50',
+            'type'           => 'required|in:student,staff,general',
             'name'           => 'required|string|max:255',
             'email'          => 'nullable|email|max:255',
             'phone'          => 'nullable|string|max:20',
@@ -154,7 +156,7 @@ class RecordController extends Controller
             $oldSnapshot = $this->getRecordSnapshot($record);
             $idNumber    = $request->id_number;
 
-            $recordData = [
+            $record->update([
                 'type'    => $request->type,
                 'name'    => $request->name,
                 'qr_code' => $idNumber,
@@ -165,11 +167,8 @@ class RecordController extends Controller
                     'notes'      => $request->notes,
                     'updated_by' => Auth::user()->name,
                 ],
-            ];
+            ]);
 
-            $record->update($recordData);
-
-            // Replace all dynamic field values
             \App\Models\RecordFieldValue::where('record_id', $record->id)->delete();
 
             if ($request->dynamic_fields) {
@@ -217,14 +216,14 @@ class RecordController extends Controller
 
     private function getRecordSnapshot(Record $record): array
     {
-        $data = is_array($record->data) ? $record->data : (json_decode($record->data, true) ?? []);
+        $data     = is_array($record->data) ? $record->data : (json_decode($record->data, true) ?? []);
         $snapshot = [
-            'name'     => $record->name,
-            'type'     => $record->type,
-            'id_number'=> $record->qr_code,
-            'email'    => $data['email'] ?? null,
-            'phone'    => $data['phone'] ?? null,
-            'notes'    => $data['notes'] ?? null,
+            'name'      => $record->name,
+            'type'      => $record->type,
+            'id_number' => $record->qr_code,
+            'email'     => $data['email'] ?? null,
+            'phone'     => $data['phone'] ?? null,
+            'notes'     => $data['notes'] ?? null,
         ];
 
         $fieldValues = \App\Models\RecordFieldValue::with('dynamicField')

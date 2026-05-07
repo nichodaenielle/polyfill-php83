@@ -1,4 +1,33 @@
 <?php $__env->startSection('title', 'Records'); ?>
+<?php $__env->startPush('page-hint'); ?>
+<?php if (isset($component)) { $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.page-hint','data' => ['icon' => '👥','dismissKey' => 'records-index']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('page-hint'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['icon' => '👥','dismiss-key' => 'records-index']); ?>
+    Records represent people or entities tracked in the system (students, staff, etc.).
+    Each record has a unique ID number used for QR/barcode scanning.
+    <?php if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? [])): ?>
+        Click <strong>+ New Record</strong> to add someone, or use the search to find existing records.
+    <?php else: ?>
+        Use the search to find a record. Contact an admin or staff member to add new records.
+    <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $attributes = $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $component = $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php $__env->stopPush(); ?>
 <?php $__env->startSection('content'); ?>
 
 <?php $isAdminOrStaff = in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []); ?>

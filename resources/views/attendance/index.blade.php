@@ -1,5 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Attendance')
+@push('page-hint')
+<x-page-hint icon="✅" dismiss-key="attendance-index">
+    Attendance records show who was marked present, late, or absent at each event.
+    Use the <strong>Scanner</strong> for fast QR/barcode check-in, or click <strong>+ Mark Attendance</strong> to record manually.
+    Filter by event or status to narrow results.
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">

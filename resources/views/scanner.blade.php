@@ -1,7 +1,13 @@
 @extends('layouts.app')
 
 @section('title', 'QR/Barcode Scanner')
-
+@push('page-hint')
+<x-page-hint icon="📷" dismiss-key="scanner">
+    Select an <strong>event</strong> first, then scan using the camera or plug in a hardware barcode scanner.
+    The hardware scanner input is always active — just scan and it auto-submits.
+    <strong>Single scan</strong> mode marks present once; <strong>Time In/Out</strong> mode requires two scans per person.
+</x-page-hint>
+@endpush
 @section('content')
 {{-- jsQR fallback for browsers without BarcodeDetector (Firefox, Brave, Safari) --}}
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -91,14 +97,9 @@
 
         {{-- Side panel --}}
         <div class="scanner-info">
-            <div class="info-card">
-                <h3 class="info-title">Session</h3>
-                <div class="info-content">
-                    <div class="info-item"><span class="info-label">Scanned</span><span class="info-value" id="scanCount">0</span></div>
-                    <div class="info-item"><span class="info-label">Marked</span><span class="info-value" id="markedCount">0</span></div>
-                    <div class="info-item"><span class="info-label">Time</span><span class="info-value" id="sessionTime">00:00</span></div>
-                </div>
-            </div>
+            <span id="scanCount" style="display:none;">0</span>
+            <span id="markedCount" style="display:none;">0</span>
+            <span id="sessionTime" style="display:none;">00:00</span>
 
             <div class="recent-scans">
                 <h3 class="info-title">Recent Scans</h3>

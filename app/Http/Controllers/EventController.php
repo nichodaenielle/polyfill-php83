@@ -4,19 +4,46 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Traits\LogsAudit;
+use App\Traits\AppliesTenantTimezone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class EventController extends Controller
 {
-    use LogsAudit;
+    use LogsAudit, AppliesTenantTimezone;
 
     public function index(Request $request)
     {
-        $tenantId = Auth::user()->tenant_id;
-        $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
+        $this->applyTenantTimezone();
+        $tenantId  = Auth::user()->tenant_id;
+        $perPage   = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
+        $user      = Auth::user();
+        $isInstructor = in_array('instructor', $user->roles ?? []) && !in_array('admin', $user->roles ?? []);
+        $isStudent = in_array('student', $user->roles ?? []) && !array_intersect(['admin','staff','instructor'], $user->roles ?? []);
+
+        // For instructors: default to their own events, toggle to see all
+        $myEventsOnly = $isInstructor && $request->input('scope', 'mine') === 'mine';
 
         $query = Event::where('tenant_id', $tenantId);
+
+        // Students only see public events OR enrolled events where their record is in expected_attendees
+        if ($isStudent) {
+            $studentRecord = $user->studentRecord;
+            $recordId = $studentRecord?->id;
+            $query->where(function ($q) use ($recordId) {
+                $q->where('visibility', 'public');
+                if ($recordId) {
+                    $q->orWhere(function ($q2) use ($recordId) {
+                        $q2->where('visibility', 'enrolled')
+                           ->whereJsonContains('expected_attendees', $recordId);
+                    });
+                }
+            });
+        }
+
+        if ($myEventsOnly) {
+            $query->where('instructor_id', $user->id);
+        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -32,12 +59,13 @@ class EventController extends Controller
         $tableSlug     = 'events';
         $categories    = [];
         $dynamicFields = collect();
-        return view('events.index', compact('events', 'perPage', 'tableSlug', 'categories', 'dynamicFields'));
+        return view('events.index', compact('events', 'perPage', 'tableSlug', 'categories', 'dynamicFields', 'isInstructor', 'myEventsOnly', 'isStudent'));
     }
 
 
     public function create()
     {
+        $this->applyTenantTimezone();
         $defaultMode = 'single';
         try {
             $saved = \App\Models\ScannerConfig::where('tenant_id', Auth::user()->tenant_id)
@@ -48,14 +76,15 @@ class EventController extends Controller
 
         $tenantId    = Auth::user()->tenant_id;
         $departments = \App\Models\Department::where('tenant_id', $tenantId)->orderBy('name')->get(['id','name']);
-        $teachers    = \App\Models\User::where('tenant_id', $tenantId)->whereJsonContains('roles','teacher')->orderBy('name')->get(['id','name']);
-        $isTeacher   = in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? []);
+        $instructors    = \App\Models\User::where('tenant_id', $tenantId)->whereJsonContains('roles','instructor')->orderBy('name')->get(['id','name']);
+        $isInstructor   = in_array('instructor', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? []);
 
-        return view('events.create', compact('defaultMode', 'departments', 'teachers', 'isTeacher'));
+        return view('events.create', compact('defaultMode', 'departments', 'instructors', 'isInstructor'));
     }
 
     public function store(Request $request)
     {
+        $this->applyTenantTimezone();
         $request->validate([
             'name'            => 'required|string|max:255',
             'description'     => 'nullable|string',
@@ -64,14 +93,14 @@ class EventController extends Controller
             'end_date'        => 'required|date|after:start_date',
             'status'          => 'required|in:active,inactive,upcoming,completed',
             'attendance_mode' => 'required|in:single,time_in_out',
-            'department_id'   => 'nullable|exists:departments,id',
-            'subject_id'      => 'nullable|exists:subjects,id',
-            'teacher_id'      => 'nullable|exists:users,id',
+            'visibility'      => 'required|in:public,enrolled',
+            'department_id'        => 'nullable|exists:departments,id',
+            'subject_id'           => 'nullable|exists:subjects,id',
+            'instructor_id'           => 'nullable|exists:users,id',
             'expected_attendees'   => 'nullable|array',
             'expected_attendees.*' => 'integer|exists:records,id',
         ]);
 
-        // Tenant-scope expected_attendees to prevent cross-tenant injection
         $tenantId = Auth::user()->tenant_id;
         $expectedAttendees = [];
         if ($request->filled('expected_attendees')) {
@@ -80,10 +109,10 @@ class EventController extends Controller
                 ->pluck('id')->toArray();
         }
 
-        // Teachers auto-assign themselves
-        $teacherId = $request->teacher_id;
-        if (in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? [])) {
-            $teacherId = Auth::id();
+        // Instructors auto-assign themselves
+        $instructorId = $request->instructor_id;
+        if (in_array('instructor', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? [])) {
+            $instructorId = Auth::id();
         }
 
         $event = Event::create([
@@ -95,9 +124,9 @@ class EventController extends Controller
             'end_date'           => $request->end_date,
             'status'             => $request->status,
             'attendance_mode'    => $request->attendance_mode,
-            'department_id'      => $request->department_id,
+            'visibility'         => $request->visibility ?? 'public',
             'subject_id'         => $request->subject_id,
-            'teacher_id'         => $teacherId,
+            'instructor_id'         => $instructorId,
             'expected_attendees' => $expectedAttendees,
         ]);
 
@@ -124,14 +153,15 @@ class EventController extends Controller
 
     public function edit(Event $event)
     {
+        $this->applyTenantTimezone();
         if ($event->tenant_id !== Auth::user()->tenant_id) abort(403);
         $this->authorizeEventMutation($event);
         $tenantId    = Auth::user()->tenant_id;
         $departments = \App\Models\Department::where('tenant_id', $tenantId)->orderBy('name')->get(['id','name']);
-        $teachers    = \App\Models\User::where('tenant_id', $tenantId)->whereJsonContains('roles','teacher')->orderBy('name')->get(['id','name']);
+        $instructors    = \App\Models\User::where('tenant_id', $tenantId)->whereJsonContains('roles','instructor')->orderBy('name')->get(['id','name']);
         $subjects    = \App\Models\Subject::where('tenant_id', $tenantId)->orderBy('name')->get(['id','name','department_id']);
-        $isTeacher   = in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? []);
-        return view('events.edit', compact('event', 'departments', 'teachers', 'subjects', 'isTeacher'));
+        $isInstructor   = in_array('instructor', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? []);
+        return view('events.edit', compact('event', 'departments', 'instructors', 'subjects', 'isInstructor'));
     }
 
     public function update(Request $request, Event $event)
@@ -147,9 +177,10 @@ class EventController extends Controller
             'end_date'        => 'required|date|after:start_date',
             'status'          => 'required|in:active,inactive,upcoming,completed',
             'attendance_mode' => 'required|in:single,time_in_out',
+            'visibility'      => 'required|in:public,enrolled',
             'department_id'   => 'nullable|exists:departments,id',
             'subject_id'      => 'nullable|exists:subjects,id',
-            'teacher_id'      => 'nullable|exists:users,id',
+            'instructor_id'      => 'nullable|exists:users,id',
             'expected_attendees'   => 'nullable|array',
             'expected_attendees.*' => 'integer|exists:records,id',
         ]);
@@ -162,15 +193,15 @@ class EventController extends Controller
                 ->pluck('id')->toArray();
         }
 
-        $teacherId = $request->teacher_id;
-        if (in_array('teacher', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? [])) {
-            $teacherId = Auth::id();
+        $instructorId = $request->instructor_id;
+        if (in_array('instructor', Auth::user()->roles ?? []) && !in_array('admin', Auth::user()->roles ?? [])) {
+            $instructorId = Auth::id();
         }
 
         $oldValues = $event->toArray();
         $event->update(array_merge(
-            $request->only(['name', 'description', 'type', 'start_date', 'end_date', 'status', 'attendance_mode', 'department_id', 'subject_id']),
-            ['teacher_id' => $teacherId, 'expected_attendees' => $expectedAttendees]
+            $request->only(['name', 'description', 'type', 'start_date', 'end_date', 'status', 'attendance_mode', 'visibility', 'department_id', 'subject_id']),
+            ['instructor_id' => $instructorId, 'expected_attendees' => $expectedAttendees]
         ));
         $this->logAudit('update', 'events', $event->id, $oldValues, $event->toArray());
 
@@ -193,6 +224,6 @@ class EventController extends Controller
     {
         $user = Auth::user();
         if (in_array('admin', $user->roles ?? [])) return;
-        if ($event->teacher_id !== $user->id) abort(403);
+        if ($event->instructor_id !== $user->id) abort(403);
     }
 }

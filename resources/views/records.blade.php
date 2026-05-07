@@ -1,5 +1,16 @@
 @extends('layouts.app')
 @section('title', 'Records')
+@push('page-hint')
+<x-page-hint icon="👥" dismiss-key="records-index">
+    Records represent people or entities tracked in the system (students, staff, etc.).
+    Each record has a unique ID number used for QR/barcode scanning.
+    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []))
+        Click <strong>+ New Record</strong> to add someone, or use the search to find existing records.
+    @else
+        Use the search to find a record. Contact an admin or staff member to add new records.
+    @endif
+</x-page-hint>
+@endpush
 @section('content')
 
 @php $isAdminOrStaff = in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []); @endphp

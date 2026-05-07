@@ -1,5 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Create Event')
+@push('page-hint')
+<x-page-hint icon="📅" dismiss-key="events-create">
+    Fill in the event name, type, and date range. Choose <strong>Single scan</strong> for simple check-in, or <strong>Time In / Time Out</strong> if you need to track both entry and exit.
+    Optionally link a department and subject to auto-populate expected attendees from enrolled students.
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="max-width:680px;margin:0 auto;">
@@ -58,6 +64,14 @@
                         </select>
                         <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Single: one scan marks present. Time In/Out: two scans.</div>
                     </div>
+                    <div>
+                        <label class="lbl">Visibility *</label>
+                        <select name="visibility" required class="inp">
+                            <option value="public"   {{ old('visibility') === 'public'   ? 'selected' : '' }}>🌐 Public — visible to all students</option>
+                            <option value="enrolled" {{ old('visibility', 'enrolled') === 'enrolled' ? 'selected' : '' }}>🔒 Enrolled — only expected attendees</option>
+                        </select>
+                        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Enrolled requires expected attendees to be set.</div>
+                    </div>
                 </div>
 
                 <div>
@@ -68,8 +82,8 @@
                 @if(isset($departments) && $departments->count() > 0)
                 <div style="border:1px solid var(--border);border-radius:8px;padding:14px;">
                     <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);margin-bottom:10px;">Academic Hierarchy (Optional)</div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-                        <div>
+                    <div style="display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;">
+                        <div style="min-width:0;">
                             <label class="lbl">Department</label>
                             <select name="department_id" id="dept_select" class="inp">
                                 <option value="">None</option>
@@ -78,22 +92,22 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
+                        <div style="min-width:0;">
                             <label class="lbl">Subject</label>
                             <select name="subject_id" id="subject_select" class="inp">
                                 <option value="">None</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="lbl">Teacher</label>
+                        <div style="min-width:0;">
+                            <label class="lbl">Instructor</label>
                             @if(isset($isTeacher) && $isTeacher)
-                                <input type="hidden" name="teacher_id" value="{{ auth()->id() }}">
+                                <input type="hidden" name="instructor_id" value="{{ auth()->id() }}">
                                 <input type="text" value="{{ auth()->user()->name }}" disabled class="inp" style="background:var(--background);color:var(--text-muted);">
                             @else
-                                <select name="teacher_id" id="teacher_select" class="inp">
+                                <select name="instructor_id" id="instructor_select" class="inp">
                                     <option value="">None</option>
                                     @foreach($teachers as $teacher)
-                                        <option value="{{ $teacher->id }}" {{ old('teacher_id') == $teacher->id ? 'selected' : '' }}>{{ $teacher->name }}</option>
+                                        <option value="{{ $teacher->id }}" {{ old('instructor_id') == $teacher->id ? 'selected' : '' }}>{{ $teacher->name }}</option>
                                     @endforeach
                                 </select>
                             @endif
@@ -123,7 +137,7 @@
 
 <style>
 .lbl { font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px; }
-.inp { width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:0.82rem;font-family:inherit;background:var(--surface);color:var(--text-primary);transition:border-color 0.15s; }
+.inp { width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:0.82rem;font-family:inherit;background:var(--surface);color:var(--text-primary);transition:border-color 0.15s;overflow:hidden;text-overflow:ellipsis; }
 .inp:focus { outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.1); }
 </style>
 
@@ -133,7 +147,7 @@ $(function(){
     $('#dept_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     $('#subject_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     @if(!isset($isTeacher) || !$isTeacher)
-    $('#teacher_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
+    $('#instructor_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     @endif
 
     $('#dept_select').on('change', function(){

@@ -1,5 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Generate Report')
+@push('page-hint')
+<x-page-hint icon="📊" dismiss-key="reports-create">
+    Choose a report type, then apply optional filters (date range, event, status).
+    The report is saved and can be exported as CSV from the Reports list.
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="max-width:600px;margin:0 auto;">

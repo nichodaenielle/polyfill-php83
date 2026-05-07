@@ -1,4 +1,29 @@
 <?php $__env->startSection('title', 'Attendance'); ?>
+<?php $__env->startPush('page-hint'); ?>
+<?php if (isset($component)) { $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.page-hint','data' => ['icon' => '✅','dismissKey' => 'attendance-index']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('page-hint'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['icon' => '✅','dismiss-key' => 'attendance-index']); ?>
+    Attendance records show who was marked present, late, or absent at each event.
+    Use the <strong>Scanner</strong> for fast QR/barcode check-in, or click <strong>+ Mark Attendance</strong> to record manually.
+    Filter by event or status to narrow results.
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $attributes = $__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__attributesOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c)): ?>
+<?php $component = $__componentOriginalcd35c8872c76fc41f2adbcce50320d2c; ?>
+<?php unset($__componentOriginalcd35c8872c76fc41f2adbcce50320d2c); ?>
+<?php endif; ?>
+<?php $__env->stopPush(); ?>
 <?php $__env->startSection('content'); ?>
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">

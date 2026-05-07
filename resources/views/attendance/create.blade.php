@@ -1,5 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Mark Attendance')
+@push('page-hint')
+<x-page-hint icon="✏️" dismiss-key="attendance-create">
+    Select the <strong>event</strong> and the <strong>person</strong> to mark. Status defaults to <em>Present</em> — change it if needed.
+    For faster check-in with many people, use the <a href="{{ route('scanner') }}">Scanner</a> instead.
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="max-width:560px;margin:0 auto;">
@@ -34,7 +40,7 @@
                             <option value="">Select event</option>
                             @foreach($events as $event)
                                 <option value="{{ $event->id }}" {{ old('event_id') == $event->id ? 'selected' : '' }}>
-                                    {{ $event->name }} — {{ \Carbon\Carbon::parse($event->start_date)->format('M d, Y') }} ({{ ucfirst($event->status) }})
+                                    {{ $event->name }} — {{ \Carbon\Carbon::parse($event->start_date)->setTimezone(config('app.timezone'))->format('M d, Y') }} ({{ ucfirst($event->status) }})
                                 </option>
                             @endforeach
                         </select>

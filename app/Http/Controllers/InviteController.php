@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class InviteController extends Controller
 {
-    private const VALID_ROLES = ['admin', 'staff', 'teacher', 'student'];
+    private const VALID_ROLES = ['admin', 'staff', 'instructor', 'student'];
 
     // Admin: show invite generation form (GET /users/invite)
     public function create()

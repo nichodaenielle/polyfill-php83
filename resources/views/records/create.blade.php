@@ -1,7 +1,12 @@
 @extends('layouts.app')
 
 @section('title', 'Create Record')
-
+@push('page-hint')
+<x-page-hint icon="👥" dismiss-key="records-create">
+    Select the <strong>Record Type</strong> first — this loads the custom fields for that category.
+    The <strong>ID Number</strong> is used for QR and barcode scanning; click <strong>Generate</strong> to auto-create one, or enter your own.
+</x-page-hint>
+@endpush
 @section('content')
 <div style="max-width:900px;margin:0 auto;">
     <div class="card-header" style="margin-bottom:24px;">
@@ -43,8 +48,7 @@
                         <option value="">Select type</option>
                         <option value="student" {{ old('type') == 'student' ? 'selected' : '' }}>Student</option>
                         <option value="staff"   {{ old('type') == 'staff'   ? 'selected' : '' }}>Staff</option>
-                        <option value="visitor" {{ old('type') == 'visitor' ? 'selected' : '' }}>Visitor</option>
-                        <option value="other"   {{ old('type') == 'other'   ? 'selected' : '' }}>Other</option>
+                        <option value="general" {{ old('type') == 'general' ? 'selected' : '' }}>General</option>
                     </select>
                     @error('type')<span style="font-size:0.75rem;color:var(--danger);">{{ $message }}</span>@enderror
                 </div>
@@ -137,7 +141,7 @@
 </style>
 
 <script>
-const categoryMap = { student: 'student', staff: 'staff', visitor: 'general', other: 'general' };
+const categoryMap = { student: 'student', staff: 'staff', general: 'general' };
 
 document.getElementById('type').addEventListener('change', function () {
     loadDynamicFields(this.value);

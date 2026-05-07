@@ -17,5 +17,10 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('currentTenant', auth()->user()->tenant);
             }
         });
+
+        \Illuminate\Support\Facades\View::composer(
+            ['layouts.app', 'layouts.superadmin'],
+            \App\Http\View\Composers\NotificationComposer::class
+        );
     }
 }

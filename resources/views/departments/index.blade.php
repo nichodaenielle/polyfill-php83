@@ -1,5 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Departments')
+@push('page-hint')
+<x-page-hint icon="🏫" dismiss-key="departments-index">
+    Departments group subjects and instructors into academic units.
+    Click a department to view its instructors and subjects, or assign instructors to it.
+    @if(in_array('admin', auth()->user()->roles ?? []))
+        Use <strong>+ Add Department</strong> to create a new one.
+    @endif
+</x-page-hint>
+@endpush
 @section('content')
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
@@ -41,7 +50,7 @@
         <div style="overflow-x:auto;">
             <table class="table" style="width:100%;border-collapse:collapse;">
                 <thead>
-                    <tr><th>Code</th><th>Name</th><th>Description</th><th>Teachers</th><th>Subjects</th><th></th></tr>
+                    <tr><th>Code</th><th>Name</th><th>Description</th><th>Instructors</th><th>Subjects</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach($departments as $dept)
