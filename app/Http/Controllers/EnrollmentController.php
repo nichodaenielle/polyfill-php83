@@ -39,7 +39,7 @@ class EnrollmentController extends Controller
     public function create()
     {
         $tenantId = Auth::user()->tenant_id;
-        $subjects = Subject::with('teachers')
+        $subjects = Subject::with('instructors')
             ->where('tenant_id', $tenantId)
             ->orderBy('name')
             ->get();
@@ -63,7 +63,7 @@ class EnrollmentController extends Controller
         ]);
 
         // Verify subject belongs to tenant
-        $subject = Subject::with('teachers')->where('tenant_id', $tenantId)->findOrFail($request->subject_id);
+        $subject = Subject::with('instructors')->where('tenant_id', $tenantId)->findOrFail($request->subject_id);
 
         $existing = StudentSubjectAssignment::where('student_record_id', $request->student_record_id)
             ->where('subject_id', $request->subject_id)
@@ -76,7 +76,7 @@ class EnrollmentController extends Controller
         // If no teacher selected but subject has exactly one teacher, auto-assign
         $teacherId = $request->teacher_id;
         if (!$teacherId) {
-            $subjectTeachers = $subject->teachers;
+            $subjectTeachers = $subject->instructors;
             if ($subjectTeachers->count() === 1) {
                 $teacherId = $subjectTeachers->first()->id;
             }
@@ -132,7 +132,7 @@ class EnrollmentController extends Controller
         if ($subject->tenant_id !== Auth::user()->tenant_id) {
             abort(403);
         }
-        return response()->json($subject->teachers()->get(['users.id', 'users.name']));
+        return response()->json($subject->instructors()->get(['users.id', 'users.name']));
     }
 
     // JSON endpoint — get enrolled student records for a subject (for event expected attendees)

@@ -58,7 +58,7 @@
                         <td><span class="badge badge-primary" style="font-size:0.65rem;">{{ $dept->code }}</span></td>
                         <td style="font-weight:600;font-size:0.82rem;">{{ $dept->name }}</td>
                         <td style="font-size:0.78rem;color:var(--text-secondary);">{{ $dept->description ? mb_strimwidth($dept->description, 0, 60, '…') : '—' }}</td>
-                        <td style="font-size:0.8rem;">{{ $dept->teachers_count }}</td>
+                        <td style="font-size:0.8rem;">{{ $dept->instructors_count }}</td>
                         <td style="font-size:0.8rem;">{{ $dept->subjects_count }}</td>
                         <td style="white-space:nowrap;">
                             <div style="display:flex;gap:6px;justify-content:flex-end;">

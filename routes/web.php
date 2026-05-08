@@ -160,6 +160,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/admin/config/fields/{id}', [\App\Http\Controllers\ConfigurationController::class, 'updateDynamicField'])->name('admin.config.fields.update');
         Route::patch('/admin/config/fields/{id}/restore', [\App\Http\Controllers\ConfigurationController::class, 'restoreDynamicField'])->name('admin.config.fields.restore');
         Route::delete('/admin/config/fields/{id}', [\App\Http\Controllers\ConfigurationController::class, 'deleteDynamicField'])->name('admin.config.fields.delete');
+        Route::post('/admin/config/seed', [\App\Http\Controllers\ConfigurationController::class, 'seedTestData'])->name('admin.config.seed');
         Route::post('/admin/config/fields/reorder', [\App\Http\Controllers\ConfigurationController::class, 'reorderFields'])->name('admin.config.fields.reorder');
     });
 

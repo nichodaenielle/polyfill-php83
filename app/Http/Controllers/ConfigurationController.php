@@ -417,6 +417,29 @@ class ConfigurationController extends Controller
         return response()->json(['success' => true, 'message' => 'Mail settings saved successfully']);
     }
 
+    public function seedTestData(Request $request)
+    {
+        $request->validate(['type' => 'required|in:instructors,students']);
+
+        $tenant = Auth::user()->tenant;
+        if (!$tenant) {
+            return response()->json(['success' => false, 'message' => 'No tenant found'], 422);
+        }
+
+        $seeder = $request->type === 'instructors'
+            ? new \Database\Seeders\InstructorSeeder()
+            : new \Database\Seeders\StudentSeeder();
+
+        // Temporarily bind tenant for seeders that call Tenant::where(...)->first()
+        try {
+            $seeder->run();
+            $count = $request->type === 'instructors' ? 20 : 30;
+            return response()->json(['success' => true, 'message' => "{$count} " . $request->type . ' seeded successfully.']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Seed failed: ' . $e->getMessage()], 500);
+        }
+    }
+
     public function testMail()
     {
         $tenant = Auth::user()->tenant;

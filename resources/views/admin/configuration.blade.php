@@ -24,6 +24,7 @@
             <button class="tab-btn" data-tab="general">🌐 General</button>
             <button class="tab-btn" data-tab="attendance-rules">📋 Attendance Rules</button>
             <button class="tab-btn" data-tab="appearance">🎨 Appearance</button>
+            <button class="tab-btn" data-tab="testdata">🧪 Test Data</button>
         </nav>
 
         <div class="tab-content">
@@ -483,9 +484,41 @@
                 </div>
             </div>
 
+            {{-- Test Data Tab --}}
+            <div class="tab-pane" id="testdata-tab">
+                <div class="config-section">
+                    <div class="config-grid">
+                        <div class="config-card">
+                            <div class="config-card-header">
+                                <h4 class="config-title">Seed Test Data</h4>
+                                <p class="config-description">Populate with initial test users. Safe to run multiple times &mdash; uses firstOrCreate.</p>
+                            </div>
+                            <div class="config-form">
+                                <div class="danger-item" style="border:none;padding:0;">
+                                    <div class="danger-item-info">
+                                        <div class="danger-item-label">Seed 20 Instructors</div>
+                                        <div class="danger-item-desc">Creates 20 instructor accounts with role instructor, password: password, no associations.</div>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="seedInstructorsBtn">Seed Instructors</button>
+                                </div>
+                                <div class="danger-item" style="border:none;padding:0;margin-top:8px;">
+                                    <div class="danger-item-info">
+                                        <div class="danger-item-label">Seed 30 Students</div>
+                                        <div class="danger-item-desc">Creates 30 student accounts with role student, password: password, no associations.</div>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="seedStudentsBtn">Seed Students</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
+
+{{-- Test Data Tab --}}
 
 {{-- Field Modal — uses field-modal-* classes to avoid colliding with global .modal system --}}
 <div class="field-modal-overlay" id="fieldModal">
@@ -991,6 +1024,7 @@
 </style>
 
 <script>
+const APP_BASE = '{{ rtrim(url("/"), "/") }}';
 class ConfigurationManager {
     constructor() {
         this.currentCategory = 'student';
@@ -1008,6 +1042,7 @@ class ConfigurationManager {
         this.bindDangerZone();
         this.bindFieldTypeChange();
         this.bindFieldModalButtons();
+        this.bindSeedButtons();
         this.loadDynamicFields();
         this.loadScannerConfigs();
         this.loadGeneralConfigs();
@@ -1138,7 +1173,7 @@ class ConfigurationManager {
             formData.set('primary_color', hexVal);
         }
         try {
-            const res = await fetch('/admin/config/appearance', {
+            const res = await fetch(APP_BASE + '/admin/config/appearance', {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': csrf },
                 body: formData,
@@ -1189,7 +1224,7 @@ class ConfigurationManager {
             }
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             try {
-                const res = await fetch('/admin/config/scanner', {
+            const res = await fetch(APP_BASE + '/admin/config/scanner', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
                     body: JSON.stringify(config)
@@ -1213,7 +1248,7 @@ class ConfigurationManager {
             fd.append('remove_logo', '1');
             fd.append('_token', csrf);
             try {
-                const res = await fetch('/admin/config/appearance', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf }, body: fd });
+                const res = await fetch(APP_BASE + '/admin/config/appearance', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf }, body: fd });
                 const result = await res.json();
                 if (!res.ok) throw new Error(result.message);
                 document.getElementById('logoPreviewBox').innerHTML = '<span style="font-size:1.25rem">🏢</span>';
@@ -1227,7 +1262,7 @@ class ConfigurationManager {
             if (!confirmed) return;
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             const deactivations = this.dynamicFields.filter(f => f.active).map(f =>
-                fetch(`/admin/config/fields/${f.id}`, {
+                fetch(APP_BASE + `/admin/config/fields/${f.id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
                     body: JSON.stringify({ label: f.label, type: f.type, category: f.category, required: f.required ?? false, active: false })
@@ -1245,7 +1280,7 @@ class ConfigurationManager {
             const fd = new FormData();
             fd.append('reset_appearance', '1');
             try {
-                const res = await fetch('/admin/config/appearance', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf }, body: fd });
+                const res = await fetch(APP_BASE + '/admin/config/appearance', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf }, body: fd });
                 const result = await res.json();
                 if (!res.ok) throw new Error(result.message);
                 this.showToast('Appearance reset to defaults', 'success');
@@ -1282,7 +1317,7 @@ class ConfigurationManager {
         }
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         try {
-            const res = await fetch('/admin/config/scanner', {
+            const res = await fetch(APP_BASE + '/admin/config/scanner', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
                 body: JSON.stringify(config)
@@ -1299,7 +1334,7 @@ class ConfigurationManager {
         const formData = new FormData(document.getElementById('mailForm'));
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         try {
-            const res = await fetch('/admin/config/mail', {
+            const res = await fetch(APP_BASE + '/admin/config/mail', {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': csrf },
                 body: formData
@@ -1318,7 +1353,7 @@ class ConfigurationManager {
         btn.disabled = true;
         btn.textContent = 'Sending...';
         try {
-            const res = await fetch('/admin/config/mail/test', {
+            const res = await fetch(APP_BASE + '/admin/config/mail/test', {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': csrf }
             });
@@ -1344,7 +1379,7 @@ class ConfigurationManager {
         }
 
         try {
-            const res = await fetch('/admin/config/scanner');
+            const res = await fetch(APP_BASE + '/admin/config/scanner');
             if (!res.ok) return;
             const configs = await res.json();
             Object.keys(configs).forEach(key => {
@@ -1399,7 +1434,7 @@ class ConfigurationManager {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         if (!csrf) { this.showToast('Security token missing', 'error'); return; }
         try {
-            const res = await fetch('/admin/config/scanner', {
+            const res = await fetch(APP_BASE + '/admin/config/scanner', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
                 body: JSON.stringify(config)
@@ -1414,7 +1449,7 @@ class ConfigurationManager {
 
     async loadScannerConfigs() {
         try {
-            const res = await fetch('/admin/config/scanner');
+            const res = await fetch(APP_BASE + '/admin/config/scanner');
             if (!res.ok) return;
             const configs = await res.json();
             // configs keyed by config_key e.g. 'scanner.interval'
@@ -1440,6 +1475,31 @@ class ConfigurationManager {
             document.getElementById('optionsGroup').style.display =
                 e.target.value === 'select' ? 'block' : 'none';
         });
+    }
+
+    bindSeedButtons() {
+        const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const seed = async (type, btn) => {
+            btn.disabled = true;
+            btn.textContent = 'Seeding...';
+            try {
+                const res = await fetch(APP_BASE + '/admin/config/seed', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf() },
+                    body: JSON.stringify({ type })
+                });
+                const result = await res.json();
+                if (!res.ok) throw new Error(result.message || 'Server error');
+                this.showToast(result.message, 'success');
+            } catch (err) {
+                this.showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = type === 'instructors' ? 'Seed Instructors' : 'Seed Students';
+            }
+        };
+        document.getElementById('seedInstructorsBtn')?.addEventListener('click', (e) => seed('instructors', e.currentTarget));
+        document.getElementById('seedStudentsBtn')?.addEventListener('click', (e) => seed('students', e.currentTarget));
     }
 
     bindFieldModalButtons() {
@@ -1471,7 +1531,7 @@ class ConfigurationManager {
 
     async loadDynamicFields() {
         try {
-            const res = await fetch('/admin/config/fields?include_inactive=1');
+            const res = await fetch(APP_BASE + '/admin/config/fields?include_inactive=1');
             if (!res.ok) throw new Error('Failed to load fields');
             this.dynamicFields = await res.json();
             this.renderFieldsForCategory(this.currentCategory);
@@ -1589,7 +1649,7 @@ class ConfigurationManager {
         if (!csrf) { this.showToast('Security token missing', 'error'); return; }
 
         const editId = document.getElementById('fieldModal').dataset.editId;
-        const url    = editId ? `/admin/config/fields/${editId}` : '/admin/config/fields';
+        const url    = editId ? APP_BASE + `/admin/config/fields/${editId}` : APP_BASE + '/admin/config/fields';
         const method = editId ? 'PUT' : 'POST';
 
         try {
@@ -1619,7 +1679,7 @@ class ConfigurationManager {
 
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         try {
-            const res = await fetch(`/admin/config/fields/${fieldId}`, {
+            const res = await fetch(APP_BASE + `/admin/config/fields/${fieldId}`, {
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': csrf }
             });
@@ -1661,7 +1721,7 @@ class ConfigurationManager {
 
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         try {
-            const res = await fetch(`/admin/config/fields/${fieldId}/restore`, {
+            const res = await fetch(APP_BASE + `/admin/config/fields/${fieldId}/restore`, {
                 method: 'PATCH',
                 headers: { 'X-CSRF-TOKEN': csrf }
             });
@@ -1681,7 +1741,7 @@ class ConfigurationManager {
         if (!field) { this.showToast('Field not found in cache', 'error'); return; }
 
         try {
-            const res = await fetch(`/admin/config/fields/${fieldId}`, {
+            const res = await fetch(APP_BASE + `/admin/config/fields/${fieldId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
                 body: JSON.stringify({

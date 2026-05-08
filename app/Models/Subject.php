@@ -34,7 +34,7 @@ class Subject extends Model
         return $this->belongsTo(Department::class);
     }
 
-    public function teachers()
+    public function instructors()
     {
         return $this->belongsToMany(User::class, 'instructor_subjects', 'subject_id', 'instructor_id');
     }

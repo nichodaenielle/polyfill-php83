@@ -50,7 +50,7 @@
                         <option value="">Select subject</option>
                         @foreach($subjects as $subject)
                             <option value="{{ $subject->id }}"
-                                    data-teachers="{{ $subject->teachers->map(fn($t) => ['id'=>$t->id,'name'=>$t->name])->toJson() }}"
+                                    data-teachers="{{ $subject->instructors->map(fn($t) => ['id'=>$t->id,'name'=>$t->name])->toJson() }}"
                                     {{ old('subject_id', request('subject_id')) == $subject->id ? 'selected' : '' }}>
                                 {{ $subject->code }} — {{ $subject->name }}
                             </option>

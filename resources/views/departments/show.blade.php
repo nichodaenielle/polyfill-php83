@@ -46,9 +46,9 @@
     {{-- Instructors --}}
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Instructors ({{ $department->teachers->count() }})</h3>
+            <h3 class="card-title">Instructors ({{ $department->instructors->count() }})</h3>
         </div>
-        @forelse($department->teachers as $instructor)
+        @forelse($department->instructors as $instructor)
             <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
                 <div style="width:32px;height:32px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:0.8rem;flex-shrink:0;">
                     {{ substr($instructor->name, 0, 1) }}
@@ -72,7 +72,7 @@
         @if(in_array('admin', auth()->user()->roles ?? []) && $availableTeachers->isNotEmpty())
         <form method="POST" action="{{ route('departments.assign-instructor', $department) }}" style="display:flex;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
             @csrf
-            <select name="instructor_id" class="form-input" style="flex:1;padding:8px 12px;" required>
+            <select name="instructor_id" class="form-input" style="flex:1;" required data-select2 data-placeholder="Assign an instructor...">
                 <option value="">Assign an instructor...</option>
                 @foreach($availableTeachers as $t)
                     <option value="{{ $t->id }}">{{ $t->name }}</option>

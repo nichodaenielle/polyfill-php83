@@ -51,7 +51,7 @@ class SubjectsController extends Controller
     {
         $tenantId    = Auth::user()->tenant_id;
         $departments = Department::where('tenant_id', $tenantId)->orderBy('name')->get(['id', 'name']);
-        $instructors    = User::where('tenant_id', $tenantId)
+        $instructors = User::where('tenant_id', $tenantId)
             ->whereJsonContains('roles', 'instructor')
             ->orderBy('name')
             ->get(['id', 'name']);
@@ -84,7 +84,7 @@ class SubjectsController extends Controller
         ]);
 
         if ($request->filled('instructor_ids')) {
-            $subject->teachers()->sync($request->instructor_ids);
+            $subject->instructors()->sync($request->instructor_ids);
         }
 
         $this->logAudit('create', 'subjects', $subject->id, null, $subject->toArray());
@@ -95,11 +95,11 @@ class SubjectsController extends Controller
     public function show(Subject $subject)
     {
         $this->authorizeSubject($subject);
-        $subject->load(['department', 'teachers', 'studentAssignments.studentRecord']);
+        $subject->load(['department', 'instructors', 'studentAssignments.studentRecord']);
         $tenantId = Auth::user()->tenant_id;
         $availableInstructors = User::where('tenant_id', $tenantId)
             ->whereJsonContains('roles', 'instructor')
-            ->whereNotIn('id', $subject->teachers->pluck('id'))
+            ->whereNotIn('id', $subject->instructors->pluck('id'))
             ->orderBy('name')
             ->get(['id', 'name']);
         return view('subjects.show', compact('subject', 'availableInstructors'));
@@ -114,7 +114,7 @@ class SubjectsController extends Controller
             ->whereJsonContains('roles', 'instructor')
             ->orderBy('name')
             ->get(['id', 'name']);
-        $assignedInstructorIds = $subject->teachers->pluck('id')->toArray();
+        $assignedInstructorIds = $subject->instructors->pluck('id')->toArray();
 
         return view('subjects.edit', compact('subject', 'departments', 'instructors', 'assignedInstructorIds'));
     }
@@ -143,7 +143,7 @@ class SubjectsController extends Controller
             'semester'      => $request->semester,
         ]);
 
-        $subject->teachers()->sync($request->instructor_ids ?? []);
+        $subject->instructors()->sync($request->instructor_ids ?? []);
         $this->logAudit('update', 'subjects', $subject->id, $old, $subject->toArray());
 
         return redirect()->route('subjects.index')->with('success', 'Subject updated successfully.');
@@ -158,7 +158,7 @@ class SubjectsController extends Controller
         }
 
         $old = $subject->toArray();
-        $subject->teachers()->detach();
+        $subject->instructors()->detach();
         $subject->delete();
         $this->logAudit('delete', 'subjects', $subject->id, $old, null);
 
@@ -169,7 +169,7 @@ class SubjectsController extends Controller
     {
         $this->authorizeSubject($subject);
         $request->validate(['instructor_id' => 'required|exists:users,id']);
-        $subject->teachers()->syncWithoutDetaching([$request->instructor_id]);
+        $subject->instructors()->syncWithoutDetaching([$request->instructor_id]);
 
         // Backfill existing enrollment rows that have no instructor assigned
         \App\Models\StudentSubjectAssignment::where('subject_id', $subject->id)
@@ -182,7 +182,7 @@ class SubjectsController extends Controller
     public function removeInstructor(Subject $subject, User $instructor)
     {
         $this->authorizeSubject($subject);
-        $subject->teachers()->detach($instructor->id);
+        $subject->instructors()->detach($instructor->id);
 
         // Clear instructor from enrollment rows for this subject
         \App\Models\StudentSubjectAssignment::where('subject_id', $subject->id)

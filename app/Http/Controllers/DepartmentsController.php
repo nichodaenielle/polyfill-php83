@@ -19,7 +19,7 @@ class DepartmentsController extends Controller
         $perPage  = in_array((int)$request->per_page, [10, 20, 50, 100]) ? (int)$request->per_page : 20;
 
         $query = Department::where('tenant_id', $tenantId)
-            ->withCount(['teachers', 'subjects']);
+            ->withCount(['instructors', 'subjects']);
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
@@ -63,7 +63,7 @@ class DepartmentsController extends Controller
     public function show(Department $department)
     {
         $this->authorizeDepartment($department);
-        $department->load(['subjects', 'teachers']);
+        $department->load(['subjects', 'instructors']);
         $tenantId = Auth::user()->tenant_id;
         $availableTeachers = User::where('tenant_id', $tenantId)
             ->whereJsonContains('roles', 'instructor')
@@ -109,8 +109,8 @@ class DepartmentsController extends Controller
     {
         $this->authorizeDepartment($department);
 
-        if ($department->subjects()->count() > 0 || $department->teachers()->count() > 0) {
-            return redirect()->back()->with('error', 'Cannot delete a department that has subjects or teachers assigned.');
+        if ($department->subjects()->count() > 0 || $department->instructors()->count() > 0) {
+            return redirect()->back()->with('error', 'Cannot delete a department that has subjects or instructors assigned.');
         }
 
         $old = $department->toArray();

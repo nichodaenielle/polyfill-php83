@@ -71,7 +71,7 @@
                             @if($enrollment->teacher)
                                 {{ $enrollment->teacher->name }}
                             @elseif(in_array('admin', auth()->user()->roles ?? []))
-                                @php $subjectTeachers = $enrollment->subject->teachers ?? collect(); @endphp
+                                @php $subjectTeachers = $enrollment->subject->instructors ?? collect(); @endphp
                                 @if($subjectTeachers->isNotEmpty())
                                 <form method="POST" action="{{ route('enrollments.update', $enrollment) }}" style="display:flex;gap:6px;align-items:center;">
                                     @csrf @method('PUT')

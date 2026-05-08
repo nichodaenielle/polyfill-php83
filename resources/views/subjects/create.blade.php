@@ -25,7 +25,7 @@
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                     <div>
                         <label class="lbl">Department *</label>
-                        <select name="department_id" required class="inp">
+                        <select name="department_id" required class="inp" data-select2 data-placeholder="Select department">
                             <option value="">Select department</option>
                             @foreach($departments as $dept)
                                 <option value="{{ $dept->id }}" {{ old('department_id', request('department_id')) == $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
@@ -46,26 +46,23 @@
                     </div>
                     <div>
                         <label class="lbl">Semester</label>
-                        <input type="text" name="semester" value="{{ old('semester') }}" class="inp" placeholder="e.g. Fall 2024">
+                        <select name="semester" class="inp" data-select2 data-placeholder="Select semester" data-allow-clear="true">
+                            <option value="">Select semester</option>
+                            @foreach(['1st Semester', '2nd Semester', 'Summer'] as $sem)
+                                <option value="{{ $sem }}" {{ old('semester') == $sem ? 'selected' : '' }}>{{ $sem }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
 
-                @if($teachers->isNotEmpty())
                 <div>
-                    <label class="lbl">Assign Teachers</label>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
-                        @foreach($teachers as $teacher)
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.8rem;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);">
-                            <input type="checkbox" name="teacher_ids[]" value="{{ $teacher->id }}"
-                                   {{ in_array($teacher->id, old('teacher_ids', [])) ? 'checked' : '' }}>
-                            {{ $teacher->name }}
-                        </label>
+                    <label class="lbl">Assign Instructors</label>
+                    <select name="instructor_ids[]" multiple class="inp" data-select2 data-placeholder="Select instructors..." data-allow-clear="true" style="width:100%;">
+                        @foreach($instructors as $instructor)
+                            <option value="{{ $instructor->id }}" {{ in_array($instructor->id, old('instructor_ids', [])) ? 'selected' : '' }}>{{ $instructor->name }}</option>
                         @endforeach
-                    </div>
+                    </select>
                 </div>
-                @else
-                <p style="font-size:0.78rem;color:var(--text-muted);">No teachers found. Add users with the teacher role first.</p>
-                @endif
 
                 <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
                     <button type="submit" class="btn btn-primary btn-sm">Create Subject</button>

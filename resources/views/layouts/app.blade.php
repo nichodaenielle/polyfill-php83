@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="alternate icon" href="/favicon.ico">
-    <link rel="preload" href="/images/recap-logo-sidebar.svg" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('images/recap-logo-sidebar.svg') }}" as="image" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', isset($currentTenant) && isset($currentTenant->settings['org_name']) ? $currentTenant->settings['org_name'] : config('branding.app_name')) | {{ isset($currentTenant) && isset($currentTenant->settings['org_name']) ? $currentTenant->settings['org_name'] : config('branding.app_name') }}</title>
@@ -1293,7 +1293,7 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-logo">
-                <a href="{{ route('dashboard') }}" style="display:block;width:186px;height:84px;background:url('/images/recap-logo-sidebar.svg') no-repeat;background-size:202px auto;background-position:-10px -48px;filter:drop-shadow(0 0 0px #fff) drop-shadow(0 0 0px #fff) drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);opacity:0.95;transition:opacity 0.2s ease;" aria-label="RECAP Home"></a>
+                <a href="{{ route('dashboard') }}" style="display:block;width:186px;height:84px;background:url('{{ asset('images/recap-logo-sidebar.svg') }}') no-repeat;background-size:202px auto;background-position:-10px -48px;filter:drop-shadow(0 0 0px #fff) drop-shadow(0 0 0px #fff) drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);opacity:0.95;transition:opacity 0.2s ease;" aria-label="RECAP Home"></a>
             </div>
 
             <nav class="sidebar-nav">
@@ -1913,6 +1913,11 @@
     .select2-results__option{padding:9px 14px;}
     .select2-container{width:100% !important;}
     .select2-container--default .select2-selection--single .select2-selection__placeholder{color:var(--text-muted);}
+    .select2-container--default .select2-selection--multiple{border:1.5px solid var(--border);border-radius:8px;background:var(--surface);min-height:44px;padding:4px 6px;}
+    .select2-container--default.select2-container--focus .select2-selection--multiple{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);outline:none;}
+    .select2-container--default .select2-selection--multiple .select2-selection__choice{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:2px 8px;font-size:0.78rem;}
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove{color:#fff;margin-right:4px;}
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover{color:#fecaca;}
     </style>
     <style>
     .col-toggle-wrap{position:relative;display:inline-block;}
@@ -2029,6 +2034,34 @@
 
         return Promise.resolve();
     };
+    </script>
+    <script>
+    // Global Select2 auto-init — add data-select2 to any <select> to activate
+    $(function () {
+        if (typeof $ === 'undefined' || typeof $.fn.select2 === 'undefined') return;
+        $('select[data-select2]').each(function () {
+            var $select = $(this);
+            if ($select.data('select2')) return;
+            var optionCount = $select.find('option').length - ($select.find('option[value=""]').length ? 1 : 0);
+            var opts = {
+                width: '100%',
+                placeholder: $select.data('placeholder') || $select.find('option[value=""]').text() || 'Select an option',
+                allowClear: $select.data('allow-clear') !== undefined ? $select.data('allow-clear') : true,
+                minimumResultsForSearch: optionCount >= 5 ? 0 : 5,
+            };
+            if ($select.data('ajax-url')) {
+                opts.ajax = {
+                    url: $select.data('ajax-url'),
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) { return { search: params.term }; },
+                    processResults: function (data) { return { results: data.map(function(i){ return { id: i.id, text: i.name || i.text }; }) }; },
+                    cache: true
+                };
+            }
+            $select.select2(opts);
+        });
+    });
     </script>
     @stack('select2')
     @stack('scripts')

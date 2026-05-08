@@ -138,9 +138,11 @@ class SuperadminController extends Controller
             'tenant_id' => null,
             'user_id' => Auth::id(),
             'action' => 'purge_all_data',
-            'entity_type' => 'System',
-            'entity_id' => null,
-            'changes' => ['initiated_by' => Auth::user()->email, 'timestamp' => now()->toDateTimeString()],
+            'table_name' => 'system',
+            'record_id' => null,
+            'new_values' => ['initiated_by' => Auth::user()->email, 'timestamp' => now()->toDateTimeString()],
+            'ip_address' => request()->ip(),
+            'user_agent' => substr(request()->userAgent() ?? '', 0, 512),
         ]);
 
         try {
@@ -417,9 +419,11 @@ public function showTenant(Tenant $tenant)
             'tenant_id' => $tenant->id,
             'user_id' => Auth::id(),
             'action' => 'impersonate_start',
-            'entity_type' => 'User',
-            'entity_id' => $admin->id,
-            'changes' => ['impersonated_user_id' => $admin->id, 'impersonated_user_email' => $admin->email],
+            'table_name' => 'users',
+            'record_id' => $admin->id,
+            'new_values' => ['impersonated_user_id' => $admin->id, 'impersonated_user_email' => $admin->email],
+            'ip_address' => request()->ip(),
+            'user_agent' => substr(request()->userAgent() ?? '', 0, 512),
         ]);
 
         // Store original superadmin ID in session
@@ -447,9 +451,11 @@ public function showTenant(Tenant $tenant)
                     'tenant_id' => $impersonatedUser->tenant_id,
                     'user_id' => $superadminId,
                     'action' => 'impersonate_end',
-                    'entity_type' => 'User',
-                    'entity_id' => $impersonatedUserId,
-                    'changes' => ['impersonated_user_id' => $impersonatedUserId],
+                    'table_name' => 'users',
+                    'record_id' => $impersonatedUserId,
+                    'new_values' => ['impersonated_user_id' => $impersonatedUserId],
+                    'ip_address' => request()->ip(),
+                    'user_agent' => substr(request()->userAgent() ?? '', 0, 512),
                 ]);
             }
         }

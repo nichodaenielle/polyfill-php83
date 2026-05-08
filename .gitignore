@@ -82,3 +82,66 @@ desktop.ini
 /public/js/app.js
 npm-debug.log
 yarn-error.log
+# ── Database files ──────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+database.sqlite
+database.db
+
+# ── Database backups & dumps ────────────────────────────────
+*.sql
+*.sql.gz
+*.dump
+*.backup
+
+# ── Test coverage reports ───────────────────────────────────
+/coverage/
+.coverage
+coverage.xml
+
+# ── Deployment & environment scripts ────────────────────────
+deploy.sh
+deploy-*.sh
+setup-*.sh
+run-*.sh
+*.pem
+*.key
+!storage/app/*.pem
+
+# ── Git-related temporary files ──────────────────────────────
+.git/info/exclude.local
+.gitignore.local
+
+# ── OS & system files ───────────────────────────────────────
+.Spotlight-V100
+.Trashes
+._*
+.AppleDouble
+.LSOverride
+$RECYCLE.BIN/
+*.zip
+*.tar
+*.tar.gz
+
+# ── IDE temporary files ─────────────────────────────────────
+*.swp
+*.swo
+*~
+.project
+.classpath
+.c9/
+*.tern-port
+.history/
+
+# ── Terminal & shell histories ──────────────────────────────
+.bash_history
+.zsh_history
+.history
+
+# ── Miscellaneous local dev files ───────────────────────────
+.envrc
+.env.local
+.env.*.local
+.DS_Store.local
+local.env

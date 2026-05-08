@@ -39,8 +39,8 @@ class DepartmentSeeder extends Seeder
         $teacher = User::where('email', 'teacher@local.test')->first();
         if ($teacher) {
             $teacher->update(['department_id' => $csDept->id]);
-            $algorithms->teachers()->syncWithoutDetaching([$teacher->id]);
-            $calculus->teachers()->syncWithoutDetaching([$teacher->id]);
+            $algorithms->instructors()->syncWithoutDetaching([$teacher->id]);
+            $calculus->instructors()->syncWithoutDetaching([$teacher->id]);
         }
 
         $studentRecord = Record::where('tenant_id', $tenantId)->where('type', 'student')->first();
