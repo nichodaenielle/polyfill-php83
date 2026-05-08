@@ -240,40 +240,45 @@
         const selected = Array.from(checkboxes).filter(cb => cb.checked).map(cb => cb.value);
         
         if (!action) {
-            alert('Please select an action');
+            window.toast.show('Please select an action', 'warning');
             return;
         }
         
         if (selected.length === 0) {
-            alert('Please select at least one record');
+            window.toast.show('Please select at least one record', 'warning');
             return;
         }
         
         if (action === 'delete') {
-            if (!confirm(`Delete ${selected.length} record(s)? This cannot be undone.`)) {
-                return;
-            }
-            
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = '<?php echo e(route("records.bulk-delete")); ?>';
-            
-            const csrf = document.createElement('input');
-            csrf.type = 'hidden';
-            csrf.name = '_token';
-            csrf.value = '<?php echo e(csrf_token()); ?>';
-            form.appendChild(csrf);
-            
-            selected.forEach(id => {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'ids[]';
-                input.value = id;
-                form.appendChild(input);
+            window.modal.show({
+                title: 'Delete Records',
+                message: `Delete ${selected.length} record(s)? This cannot be undone.`,
+                type: 'confirm',
+                confirmText: 'Delete'
+            }).then(confirmed => {
+                if (!confirmed) return;
+                
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '<?php echo e(route("records.bulk-delete")); ?>';
+                
+                const csrf = document.createElement('input');
+                csrf.type = 'hidden';
+                csrf.name = '_token';
+                csrf.value = '<?php echo e(csrf_token()); ?>';
+                form.appendChild(csrf);
+                
+                selected.forEach(id => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = id;
+                    form.appendChild(input);
+                });
+                
+                document.body.appendChild(form);
+                form.submit();
             });
-            
-            document.body.appendChild(form);
-            form.submit();
         } else if (action === 'export') {
             const ids = selected.join(',');
             window.location.href = '<?php echo e(route("records.bulk-export")); ?>?ids=' + ids;
