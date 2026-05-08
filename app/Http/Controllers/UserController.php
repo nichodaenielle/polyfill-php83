@@ -109,16 +109,26 @@ class UserController extends Controller
         ];
 
         if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            
+            // Validate actual image content
+            if (!getimagesize($file->getRealPath())) {
+                return back()->withErrors(['avatar' => 'File is not a valid image.'])->withInput();
+            }
+            
             if ($user->avatar_path && file_exists(public_path($user->avatar_path))) {
                 unlink(public_path($user->avatar_path));
             }
+            
             $dir = $user->tenant_id ? 'avatars/' . $user->tenant_id : 'avatars/superadmin';
             if (!is_dir(public_path($dir))) {
                 mkdir(public_path($dir), 0755, true);
             }
-            $ext  = $request->file('avatar')->getClientOriginalExtension();
-            $request->file('avatar')->move(public_path($dir), $user->id . '.' . $ext);
-            $data['avatar_path'] = $dir . '/' . $user->id . '.' . $ext;
+            
+            // Use hash name for security
+            $filename = $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path($dir), $filename);
+            $data['avatar_path'] = $dir . '/' . $filename;
         }
 
         if ($request->filled('password')) {
@@ -153,6 +163,85 @@ class UserController extends Controller
         $this->logAudit('delete', 'users', $userId, $old, null);
 
         return redirect()->route('users.index')->with('success', 'User deleted successfully.');
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer',
+        ]);
+
+        $tenantId = Auth::user()->tenant_id;
+        $ids = $request->ids;
+        $currentUserId = Auth::id();
+
+        try {
+            $users = User::where('tenant_id', $tenantId)
+                ->where('is_superadmin', false)
+                ->whereIn('id', $ids)
+                ->where('id', '!=', $currentUserId)
+                ->get();
+
+            $count = 0;
+            foreach ($users as $user) {
+                $old = ['name' => $user->name, 'email' => $user->email];
+                $userId = $user->id;
+
+                if ($user->avatar_path && file_exists(public_path($user->avatar_path))) {
+                    unlink(public_path($user->avatar_path));
+                }
+
+                $user->delete();
+                $this->logAudit('delete', 'users', $userId, $old, null);
+                $count++;
+            }
+
+            return redirect()->route('users.index')->with('success', "Deleted {$count} user(s) successfully.");
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Failed to delete users: ' . $e->getMessage());
+        }
+    }
+
+    public function bulkExport(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|string',
+        ]);
+
+        $tenantId = Auth::user()->tenant_id;
+        $ids = explode(',', $request->ids);
+
+        $users = User::where('tenant_id', $tenantId)
+            ->where('is_superadmin', false)
+            ->whereIn('id', $ids)
+            ->get();
+
+        $filename = 'users_export_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function () use ($users) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['ID', 'Name', 'Email', 'Roles', 'Status', 'Created']);
+
+            foreach ($users as $user) {
+                fputcsv($file, [
+                    $user->id,
+                    $user->name,
+                    $user->email,
+                    implode(', ', $user->roles ?? []),
+                    $user->is_active ? 'Active' : 'Inactive',
+                    $user->created_at->format('Y-m-d H:i:s'),
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     // Fix 2.5 — redirect to profile instead of raw 403 when admin tries to edit self

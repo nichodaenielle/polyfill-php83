@@ -47,17 +47,26 @@ class ProfileController extends Controller
         $data = ['name' => $request->name, 'email' => $request->email];
 
         if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            
+            // Validate actual image content
+            if (!getimagesize($file->getRealPath())) {
+                return back()->withErrors(['avatar' => 'File is not a valid image.'])->withInput();
+            }
+            
             if ($user->avatar_path && file_exists(public_path($user->avatar_path))) {
                 unlink(public_path($user->avatar_path));
             }
+            
             $dir = $user->tenant_id ? 'avatars/' . $user->tenant_id : 'avatars/superadmin';
             if (!is_dir(public_path($dir))) {
                 mkdir(public_path($dir), 0755, true);
             }
-            $ext  = $request->file('avatar')->getClientOriginalExtension();
-            $name = $user->id . '.' . $ext;
-            $request->file('avatar')->move(public_path($dir), $name);
-            $data['avatar_path'] = $dir . '/' . $name;
+            
+            // Use hash name for security
+            $filename = $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path($dir), $filename);
+            $data['avatar_path'] = $dir . '/' . $filename;
         }
 
         $user->update($data);

@@ -27,6 +27,11 @@ Route::middleware('guest')->group(function () {
     Route::get('/verify-email/{token}', [\App\Http\Controllers\VerificationController::class, 'verify'])->name('register.verify')->middleware('throttle:10,1');
     Route::get('/resend-verification', [\App\Http\Controllers\VerificationController::class, 'showResend'])->name('register.resend.form');
     Route::post('/resend-verification', [\App\Http\Controllers\VerificationController::class, 'resend'])->name('register.resend')->middleware('throttle:5,1');
+    // Password reset routes
+    Route::get('/forgot-password', [\App\Http\Controllers\ForgotPasswordController::class, 'showForm'])->name('password.request');
+    Route::post('/forgot-password', [\App\Http\Controllers\ForgotPasswordController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:5,1');
+    Route::get('/reset-password/{token}', [\App\Http\Controllers\ResetPasswordController::class, 'showForm'])->name('password.reset');
+    Route::post('/reset-password', [\App\Http\Controllers\ResetPasswordController::class, 'reset'])->name('password.update')->middleware('throttle:5,1');
 });
 
 // Fix 1.7 — invite join routes are fully public (outside both guest and auth)
@@ -123,6 +128,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/users/invite', [\App\Http\Controllers\InviteController::class, 'store'])->name('invite.store');
 
         Route::resource('users', \App\Http\Controllers\UserController::class);
+        Route::post('/users/bulk-delete', [\App\Http\Controllers\UserController::class, 'bulkDelete'])->name('users.bulk-delete');
+        Route::get('/users/bulk-export', [\App\Http\Controllers\UserController::class, 'bulkExport'])->name('users.bulk-export');
 
         // Department hierarchy — admin only for CRUD
         Route::resource('departments', \App\Http\Controllers\DepartmentsController::class)->except(['index', 'show']);
@@ -145,6 +152,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/config/appearance', [\App\Http\Controllers\ConfigurationController::class, 'saveAppearance'])->name('admin.config.appearance');
         Route::get('/admin/config/scanner', [\App\Http\Controllers\ConfigurationController::class, 'getScannerConfigs'])->name('admin.config.scanner');
         Route::post('/admin/config/scanner', [\App\Http\Controllers\ConfigurationController::class, 'saveScannerConfigs'])->name('admin.config.scanner.save');
+        Route::post('/admin/config/mail', [\App\Http\Controllers\ConfigurationController::class, 'saveMailConfig'])->name('admin.config.mail.save');
+        Route::post('/admin/config/mail/test', [\App\Http\Controllers\ConfigurationController::class, 'testMail'])->name('admin.config.mail.test');
         Route::get('/admin/config/fields', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('admin.config.fields');
         Route::get('/admin/config/fields/{category}', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('admin.config.fields.category');
         Route::post('/admin/config/fields', [\App\Http\Controllers\ConfigurationController::class, 'saveDynamicField'])->name('admin.config.fields.save');
@@ -159,13 +168,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit-logs');
         Route::get('/records/fields/{category}', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('records.fields');
         Route::resource('records', \App\Http\Controllers\RecordController::class)->except(['index', 'show']);
+        Route::post('/records/bulk-delete', [\App\Http\Controllers\RecordController::class, 'bulkDelete'])->name('records.bulk-delete');
+        Route::get('/records/bulk-export', [\App\Http\Controllers\RecordController::class, 'bulkExport'])->name('records.bulk-export');
         Route::resource('reports', \App\Http\Controllers\ReportController::class)->except(['index', 'show', 'edit', 'update']);
         Route::get('/reports/{report}/export', [\App\Http\Controllers\ReportController::class, 'export'])->name('reports.export');
     });
 
     // Admin, Staff & Instructor — attendance create/store, dept/subject/enrollment read-only
     Route::middleware('role:admin,staff,instructor')->group(function () {
-        Route::get('/records/fields/{category}', [\App\Http\Controllers\ConfigurationController::class, 'getDynamicFields'])->name('records.fields.instructor');
         Route::resource('attendance', \App\Http\Controllers\AttendanceController::class)->only(['create', 'store']);
         // Dept / subject / enrollment read-only
         Route::get('/departments', [\App\Http\Controllers\DepartmentsController::class, 'index'])->name('departments.index');
@@ -177,6 +187,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/subjects/{subject}/enrolled-records', [\App\Http\Controllers\EnrollmentController::class, 'enrolledRecordsForSubject'])->name('subjects.enrolled-records');
         // stubcode — instructor can create/store/edit/update/destroy own events (ownership enforced in controller)
         Route::resource('events', \App\Http\Controllers\EventController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+    });
+
+    // Admin & Staff — event bulk actions
+    Route::middleware('role:admin,staff')->group(function () {
+        Route::post('/events/bulk-delete', [\App\Http\Controllers\EventController::class, 'bulkDelete'])->name('events.bulk-delete');
+        Route::get('/events/bulk-export', [\App\Http\Controllers\EventController::class, 'bulkExport'])->name('events.bulk-export');
+        Route::post('/events/bulk-status', [\App\Http\Controllers\EventController::class, 'bulkStatus'])->name('events.bulk-status');
     });
 
     // Admin & Staff — enrollment create/store

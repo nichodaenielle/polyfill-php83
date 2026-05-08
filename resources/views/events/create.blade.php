@@ -100,14 +100,14 @@
                         </div>
                         <div style="min-width:0;">
                             <label class="lbl">Instructor</label>
-                            @if(isset($isTeacher) && $isTeacher)
+                            @if(isset($isInstructor) && $isInstructor)
                                 <input type="hidden" name="instructor_id" value="{{ auth()->id() }}">
                                 <input type="text" value="{{ auth()->user()->name }}" disabled class="inp" style="background:var(--background);color:var(--text-muted);">
                             @else
                                 <select name="instructor_id" id="instructor_select" class="inp">
                                     <option value="">None</option>
-                                    @foreach($teachers as $teacher)
-                                        <option value="{{ $teacher->id }}" {{ old('instructor_id') == $teacher->id ? 'selected' : '' }}>{{ $teacher->name }}</option>
+                                    @foreach($instructors as $instructor)
+                                        <option value="{{ $instructor->id }}" {{ old('instructor_id') == $instructor->id ? 'selected' : '' }}>{{ $instructor->name }}</option>
                                     @endforeach
                                 </select>
                             @endif
@@ -146,7 +146,7 @@
 $(function(){
     $('#dept_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     $('#subject_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
-    @if(!isset($isTeacher) || !$isTeacher)
+    @if(!isset($isInstructor) || !$isInstructor)
     $('#instructor_select').select2({ placeholder:'None', allowClear:true, width:'100%' });
     @endif
 

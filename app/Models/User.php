@@ -24,6 +24,7 @@ class User extends Authenticatable
         'linked_record_id',
         'name',
         'email',
+        'email_verified_at',
         'password',
         'roles',
         'is_active',
@@ -114,7 +115,7 @@ class User extends Authenticatable
 
     public function subjects()
     {
-        return $this->belongsToMany(Subject::class, 'instructor_subjects');
+        return $this->belongsToMany(Subject::class, 'instructor_subjects', 'instructor_id', 'subject_id');
     }
 
     public function studentAssignments()

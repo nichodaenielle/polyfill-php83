@@ -41,7 +41,23 @@
         </p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
-        <a href="{{ route('reports.export', $report->id) }}" class="btn btn-success btn-sm">⬇ Export CSV</a>
+        <div class="dropdown" style="position:relative;">
+            <button class="btn btn-success btn-sm" id="exportBtn" style="display:flex;align-items:center;gap:4px;">
+                ⬇ Export
+                <span style="font-size:0.7rem;">▼</span>
+            </button>
+            <div id="exportMenu" style="display:none;position:absolute;top:100%;right:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1);min-width:140px;z-index:1000;">
+                <a href="{{ route('reports.export', ['report' => $report->id, 'format' => 'csv']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                    📄 CSV
+                </a>
+                <a href="{{ route('reports.export', ['report' => $report->id, 'format' => 'excel']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                    📊 Excel
+                </a>
+                <a href="{{ route('reports.export', ['report' => $report->id, 'format' => 'pdf']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;" target="_blank">
+                    📑 PDF
+                </a>
+            </div>
+        </div>
         @if($isAdminOrStaff)
         <form method="POST" action="{{ route('reports.destroy', $report->id) }}"
               data-confirm="Delete this report? This cannot be undone.">
@@ -168,6 +184,37 @@
 
 @push('scripts')
 <script>
+// Export dropdown toggle
+(function() {
+    const exportBtn = document.getElementById('exportBtn');
+    const exportMenu = document.getElementById('exportMenu');
+    
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            exportMenu.style.display = exportMenu.style.display === 'none' ? 'block' : 'none';
+        });
+        
+        document.addEventListener('click', function() {
+            exportMenu.style.display = 'none';
+        });
+        
+        exportMenu.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+        
+        // Hover effects
+        document.querySelectorAll('.export-option').forEach(function(opt) {
+            opt.addEventListener('mouseenter', function() {
+                this.style.background = 'var(--background)';
+            });
+            opt.addEventListener('mouseleave', function() {
+                this.style.background = '';
+            });
+        });
+    }
+})();
+
 (function(){
     const allRows   = Array.from(document.querySelectorAll('#rpt-table tbody tr'));
     const searchEl  = document.getElementById('rpt-search');

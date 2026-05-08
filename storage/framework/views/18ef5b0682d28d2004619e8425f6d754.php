@@ -65,11 +65,20 @@
             <p class="subtitle">Sign in to manage records, attendance, events, and reports.</p>
 
             <?php if($errors->any()): ?>
-                <div class="error"><?php echo $errors->first(); ?></div>
+                <div class="error"><?php echo e($errors->first('email')); ?></div>
+                <?php if(session('resend_url')): ?>
+                    <div style="margin-top: 8px; font-size: 0.875rem;">
+                        <a href="<?php echo e(session('resend_url')); ?>" style="color: <?php echo e(config('branding.accent')); ?>; text-decoration: underline;">Resend verification email</a>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
 
             <?php if(session('error')): ?>
                 <div class="error"><?php echo e(session('error')); ?></div>
+            <?php endif; ?>
+
+            <?php if(session('status')): ?>
+                <div style="background:#d1fae5;border:1px solid #a7f3d0;color:#065f46;padding:12px 14px;border-radius:10px;margin-bottom:16px;font-size:0.875rem;"><?php echo e(session('status')); ?></div>
             <?php endif; ?>
 
             <form method="POST" action="<?php echo e(route('login')); ?>">
@@ -80,7 +89,10 @@
                            required autofocus autocomplete="email" />
                 </div>
                 <div class="field">
-                    <label for="password">Password</label>
+                    <label for="password" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>Password</span>
+                        <a href="<?php echo e(route('password.request')); ?>" style="font-size:0.75rem;font-weight:400;color:<?php echo e(config('branding.accent')); ?>;text-decoration:none;">Forgot?</a>
+                    </label>
                     <input id="password" type="password" name="password"
                            required autocomplete="current-password" />
                 </div>

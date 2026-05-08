@@ -144,12 +144,13 @@ class EnrollmentController extends Controller
             ->where('subject_id', $subject->id)
             ->where('status', 'enrolled')
             ->get()
-            ->map(fn($a) => [
+            ->map(fn($a) => $a->studentRecord ? [
                 'id'      => $a->studentRecord->id,
                 'name'    => $a->studentRecord->name,
                 'qr_code' => $a->studentRecord->qr_code,
-            ]);
+            ] : null)
+            ->filter(); // Remove nulls
 
-        return response()->json($records);
+        return response()->json($records->values()); // Re-index array
     }
 }

@@ -16,7 +16,23 @@
     </div>
     <div style="display:flex;gap:8px;">
         @if(isset($isStudentOnly) && $isStudentOnly)
-            <a href="{{ route('reports.student.export') }}" class="btn btn-success btn-sm">⬇ Export CSV</a>
+            <div class="dropdown" style="position:relative;">
+                <button class="btn btn-success btn-sm" id="exportBtnAttendance" style="display:flex;align-items:center;gap:4px;">
+                    ⬇ Export
+                    <span style="font-size:0.6rem;">▼</span>
+                </button>
+                <div id="exportMenuAttendance" style="display:none;position:absolute;top:100%;right:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1);min-width:120px;z-index:1000;">
+                    <a href="{{ route('reports.student.export', ['format' => 'csv']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.75rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                        📄 CSV
+                    </a>
+                    <a href="{{ route('reports.student.export', ['format' => 'excel']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.75rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                        📊 Excel
+                    </a>
+                    <a href="{{ route('reports.student.export', ['format' => 'pdf']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.75rem;color:var(--text-primary);text-decoration:none;" target="_blank">
+                        📑 PDF
+                    </a>
+                </div>
+            </div>
         @else
             @if(in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []) || in_array('teacher', auth()->user()->roles ?? []))
                 <a href="{{ route('scanner') }}" class="btn btn-secondary btn-sm">📷 Scanner</a>
@@ -154,6 +170,38 @@
 </style>
 
 @push('scripts')
+<script>
+// Export dropdown toggle for attendance page
+(function() {
+    const exportBtn = document.getElementById('exportBtnAttendance');
+    const exportMenu = document.getElementById('exportMenuAttendance');
+    
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            exportMenu.style.display = exportMenu.style.display === 'none' ? 'block' : 'none';
+        });
+        
+        document.addEventListener('click', function() {
+            exportMenu.style.display = 'none';
+        });
+        
+        exportMenu.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+        
+        // Hover effects
+        document.querySelectorAll('.export-option').forEach(function(opt) {
+            opt.addEventListener('mouseenter', function() {
+                this.style.background = 'var(--background)';
+            });
+            opt.addEventListener('mouseleave', function() {
+                this.style.background = '';
+            });
+        });
+    }
+})();
+</script>
 @if(isset($tableSlug) && isset($categories))
 <script>
 document.addEventListener('DOMContentLoaded', function() {

@@ -12,14 +12,35 @@
 @endpush
 @section('content')
 
+@php $canManage = in_array('admin', auth()->user()->roles ?? []) || in_array('staff', auth()->user()->roles ?? []); @endphp
+
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
     <div>
         <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Events</h1>
         <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">{{ $events->total() }} {{ $events->total() === 1 ? 'event' : 'events' }}</p>
     </div>
-    @if(in_array('admin', auth()->user()->roles ?? []) || in_array('instructor', auth()->user()->roles ?? []))
-    <a href="{{ route('events.create') }}" class="btn btn-primary btn-sm">+ Create Event</a>
-    @endif
+    <div style="display:flex;gap:8px;align-items:center;">
+        @if($canManage)
+        <div id="bulkActionsContainer" style="display:none;">
+            <select id="bulkActionSelect" class="btn btn-secondary btn-sm" style="padding:6px 10px;">
+                <option value="">Bulk Actions</option>
+                <option value="delete">Delete Selected</option>
+                <option value="export">Export Selected</option>
+                <option value="status">Change Status</option>
+            </select>
+            <select id="statusSelect" style="display:none;padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:0.8rem;">
+                <option value="active">Active</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="completed">Completed</option>
+                <option value="inactive">Inactive</option>
+            </select>
+            <button type="button" id="applyBulkAction" class="btn btn-primary btn-sm">Apply</button>
+        </div>
+        @endif
+        @if(in_array('admin', auth()->user()->roles ?? []) || in_array('instructor', auth()->user()->roles ?? []))
+        <a href="{{ route('events.create') }}" class="btn btn-primary btn-sm">+ Create Event</a>
+        @endif
+    </div>
 </div>
 
 <div class="card" style="padding:0;overflow:hidden;">
@@ -94,6 +115,11 @@
             <table class="table" style="width:100%;border-collapse:collapse;">
                 <thead>
                     <tr>
+                        @if($canManage)
+                        <th style="width:40px;">
+                            <input type="checkbox" id="selectAll" style="cursor:pointer;">
+                        </th>
+                        @endif
                         <th data-col="id">ID</th>
                         <th data-col="name">Name</th>
                         <th data-col="type">Type</th>
@@ -111,6 +137,11 @@
                 <tbody>
                     @foreach($events as $event)
                     <tr>
+                        @if($canManage)
+                        <td>
+                            <input type="checkbox" class="event-checkbox" value="{{ $event->id }}" style="cursor:pointer;">
+                        </td>
+                        @endif
                         <td data-col="id" style="color:var(--text-muted);font-size:0.75rem;">#{{ $event->id }}</td>
                         <td data-col="name" style="font-weight:600;font-size:0.82rem;">
                             <a href="{{ route('events.show', $event->id) }}" style="color:var(--text-primary);text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-primary)'">{{ $event->name }}</a>
@@ -120,13 +151,6 @@
                             <span class="badge" style="font-size:0.65rem;{{ ($event->attendance_mode ?? 'single') === 'time_in_out' ? '' : 'background:rgba(100,116,139,0.1);color:var(--text-secondary);' }}">
                                 {{ ($event->attendance_mode ?? 'single') === 'time_in_out' ? 'Time In/Out' : 'Single' }}
                             </span>
-                        </td>
-                        <td data-col="visibility">
-                            @if(($event->visibility ?? 'public') === 'enrolled')
-                                <span class="badge badge-warning" style="font-size:0.65rem;">🔒 Enrolled</span>
-                            @else
-                                <span class="badge badge-success" style="font-size:0.65rem;">🌐 Public</span>
-                            @endif
                         </td>
                         <td data-col="visibility">
                             @if(($event->visibility ?? 'public') === 'enrolled')
@@ -173,6 +197,132 @@
 </style>
 
 @push('scripts')
+<script>
+// Bulk actions
+(function() {
+    const selectAll = document.getElementById('selectAll');
+    if (!selectAll) return;
+    
+    const checkboxes = document.querySelectorAll('.event-checkbox');
+    const bulkContainer = document.getElementById('bulkActionsContainer');
+    const bulkSelect = document.getElementById('bulkActionSelect');
+    const statusSelect = document.getElementById('statusSelect');
+    const applyBtn = document.getElementById('applyBulkAction');
+    
+    function updateBulkUI() {
+        const selected = Array.from(checkboxes).filter(cb => cb.checked);
+        if (selected.length > 0) {
+            bulkContainer.style.display = 'flex';
+            bulkContainer.style.gap = '8px';
+        } else {
+            bulkContainer.style.display = 'none';
+        }
+    }
+    
+    selectAll.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = this.checked);
+        updateBulkUI();
+    });
+    
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            selectAll.checked = Array.from(checkboxes).every(c => c.checked);
+            updateBulkUI();
+        });
+    });
+    
+    bulkSelect.addEventListener('change', function() {
+        if (this.value === 'status') {
+            statusSelect.style.display = 'inline-block';
+        } else {
+            statusSelect.style.display = 'none';
+        }
+    });
+    
+    applyBtn.addEventListener('click', function() {
+        const action = bulkSelect.value;
+        const selected = Array.from(checkboxes).filter(cb => cb.checked).map(cb => cb.value);
+        
+        if (!action) {
+            window.toast.show('Please select an action', 'warning');
+            return;
+        }
+        
+        if (selected.length === 0) {
+            window.toast.show('Please select at least one event', 'warning');
+            return;
+        }
+        
+        if (action === 'delete') {
+            window.modal.show({
+                title: 'Delete Events',
+                message: `Delete ${selected.length} event(s)? This cannot be undone.`,
+                type: 'confirm',
+                confirmText: 'Delete'
+            }).then(confirmed => {
+                if (!confirmed) return;
+                
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '{{ route("events.bulk-delete") }}';
+                
+                const csrf = document.createElement('input');
+                csrf.type = 'hidden';
+                csrf.name = '_token';
+                csrf.value = '{{ csrf_token() }}';
+                form.appendChild(csrf);
+                
+                selected.forEach(id => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = id;
+                    form.appendChild(input);
+                });
+                
+                document.body.appendChild(form);
+                form.submit();
+            });
+        } else if (action === 'export') {
+            const ids = selected.join(',');
+            window.location.href = '{{ route("events.bulk-export") }}?ids=' + ids;
+        } else if (action === 'status') {
+            const status = statusSelect.value;
+            if (!status) {
+                window.toast.show('Please select a status', 'warning');
+                return;
+            }
+            
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '{{ route("events.bulk-status") }}';
+            
+            const csrf = document.createElement('input');
+            csrf.type = 'hidden';
+            csrf.name = '_token';
+            csrf.value = '{{ csrf_token() }}';
+            form.appendChild(csrf);
+            
+            const statusInput = document.createElement('input');
+            statusInput.type = 'hidden';
+            statusInput.name = 'status';
+            statusInput.value = status;
+            form.appendChild(statusInput);
+            
+            selected.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = id;
+                form.appendChild(input);
+            });
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    });
+})();
+</script>
 @if(isset($tableSlug) && isset($categories))
 <script>
 document.addEventListener('DOMContentLoaded', function() {

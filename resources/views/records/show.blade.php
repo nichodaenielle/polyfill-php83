@@ -104,7 +104,13 @@
                 @foreach($dynamicValues as $fieldValue)
                     <div>
                         <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 4px;">{{ $fieldValue->dynamicField->label }}</div>
-                        <div style="font-size: 1rem; font-weight: 500; color: var(--text-primary);">{{ $fieldValue->value }}</div>
+                        @if($fieldValue->dynamicField->type === 'file' && $fieldValue->value)
+                            <a href="{{ asset('storage/' . $fieldValue->value) }}" target="_blank" class="btn btn-sm btn-secondary" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:0.8rem;">
+                                📎 Download File
+                            </a>
+                        @else
+                            <div style="font-size: 1rem; font-weight: 500; color: var(--text-primary);">{{ $fieldValue->value }}</div>
+                        @endif
                     </div>
                 @endforeach
             </div>

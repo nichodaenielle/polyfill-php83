@@ -87,7 +87,7 @@ class ScannerController extends Controller
             $existingAttendance = Attendance::where('tenant_id', $tenantId)
                 ->where('record_id', $record->id)
                 ->where('event_id', $eventId)
-                ->whereDate('created_at', today())
+                ->whereDate('created_at', now()->startOfDay())
                 ->first();
         }
 
@@ -162,7 +162,7 @@ class ScannerController extends Controller
             $existing = Attendance::where('tenant_id', $tenantId)
                 ->where('record_id', $request->record_id)
                 ->where('event_id', $request->event_id)
-                ->whereDate('created_at', today())
+                ->whereDate('created_at', now()->startOfDay())
                 ->whereNull('time_out')
                 ->first();
 
@@ -185,7 +185,7 @@ class ScannerController extends Controller
         $existing = Attendance::where('tenant_id', $tenantId)
             ->where('record_id', $request->record_id)
             ->where('event_id', $request->event_id)
-            ->whereDate('created_at', today())
+            ->whereDate('created_at', now()->startOfDay())
             ->first();
 
         if ($existing) {

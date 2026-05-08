@@ -37,9 +37,19 @@
         <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Records</h1>
         <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;"><?php echo e($records->total()); ?> <?php echo e($records->total() === 1 ? 'record' : 'records'); ?></p>
     </div>
-    <?php if($isAdminOrStaff): ?>
-    <a href="<?php echo e(route('records.create')); ?>" class="btn btn-primary btn-sm">+ New Record</a>
-    <?php endif; ?>
+    <div style="display:flex;gap:8px;align-items:center;">
+        <?php if($isAdminOrStaff): ?>
+        <div id="bulkActionsContainer" style="display:none;">
+            <select id="bulkActionSelect" class="btn btn-secondary btn-sm" style="padding:6px 10px;">
+                <option value="">Bulk Actions</option>
+                <option value="delete">Delete Selected</option>
+                <option value="export">Export Selected</option>
+            </select>
+            <button type="button" id="applyBulkAction" class="btn btn-primary btn-sm">Apply</button>
+        </div>
+        <a href="<?php echo e(route('records.create')); ?>" class="btn btn-primary btn-sm">+ New Record</a>
+        <?php endif; ?>
+    </div>
 </div>
 
 <div class="card" style="padding:0;overflow:hidden;">
@@ -123,6 +133,11 @@
             <table class="table" style="width:100%;border-collapse:collapse;">
                 <thead>
                     <tr>
+                        <?php if($isAdminOrStaff): ?>
+                        <th style="width:40px;">
+                            <input type="checkbox" id="selectAll" style="cursor:pointer;">
+                        </th>
+                        <?php endif; ?>
                         <th data-col="id">ID</th>
                         <th data-col="name">Name</th>
                         <th data-col="type">Type</th>
@@ -137,6 +152,11 @@
                 <tbody>
                     <?php $__currentLoopData = $records; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $record): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                     <tr>
+                        <?php if($isAdminOrStaff): ?>
+                        <td>
+                            <input type="checkbox" class="record-checkbox" value="<?php echo e($record->id); ?>" style="cursor:pointer;">
+                        </td>
+                        <?php endif; ?>
                         <td data-col="id" style="color:var(--text-muted);font-size:0.75rem;">#<?php echo e($record->id); ?></td>
                         <td data-col="name" style="font-weight:600;font-size:0.82rem;">
                             <a href="<?php echo e(route('records.show', $record->id)); ?>" style="color:var(--text-primary);text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-primary)'"><?php echo e($record->name); ?></a>
@@ -182,6 +202,85 @@
 </style>
 
 <?php $__env->startPush('scripts'); ?>
+<script>
+// Bulk actions
+(function() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.record-checkbox');
+    const bulkContainer = document.getElementById('bulkActionsContainer');
+    const bulkSelect = document.getElementById('bulkActionSelect');
+    const applyBtn = document.getElementById('applyBulkAction');
+    
+    if (!selectAll) return;
+    
+    function updateBulkUI() {
+        const selected = Array.from(checkboxes).filter(cb => cb.checked);
+        if (selected.length > 0) {
+            bulkContainer.style.display = 'flex';
+            bulkContainer.style.gap = '8px';
+        } else {
+            bulkContainer.style.display = 'none';
+        }
+    }
+    
+    selectAll.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = this.checked);
+        updateBulkUI();
+    });
+    
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            selectAll.checked = Array.from(checkboxes).every(c => c.checked);
+            updateBulkUI();
+        });
+    });
+    
+    applyBtn.addEventListener('click', function() {
+        const action = bulkSelect.value;
+        const selected = Array.from(checkboxes).filter(cb => cb.checked).map(cb => cb.value);
+        
+        if (!action) {
+            alert('Please select an action');
+            return;
+        }
+        
+        if (selected.length === 0) {
+            alert('Please select at least one record');
+            return;
+        }
+        
+        if (action === 'delete') {
+            if (!confirm(`Delete ${selected.length} record(s)? This cannot be undone.`)) {
+                return;
+            }
+            
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '<?php echo e(route("records.bulk-delete")); ?>';
+            
+            const csrf = document.createElement('input');
+            csrf.type = 'hidden';
+            csrf.name = '_token';
+            csrf.value = '<?php echo e(csrf_token()); ?>';
+            form.appendChild(csrf);
+            
+            selected.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = id;
+                form.appendChild(input);
+            });
+            
+            document.body.appendChild(form);
+            form.submit();
+        } else if (action === 'export') {
+            const ids = selected.join(',');
+            window.location.href = '<?php echo e(route("records.bulk-export")); ?>?ids=' + ids;
+        }
+    });
+})();
+</script>
 <?php if(isset($tableSlug) && isset($categories)): ?>
 <script>
 document.addEventListener('DOMContentLoaded', function() {

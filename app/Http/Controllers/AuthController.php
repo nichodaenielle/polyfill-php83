@@ -145,12 +145,9 @@ class AuthController extends Controller
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                $extra = $block['resend']
-                    ? ' <a href="' . route('register.resend.form') . '?email=' . urlencode($block['email'] ?? '') . '">Resend verification email</a>.'
-                    : '';
-
                 return back()
-                    ->withErrors(['email' => $block['message'] . $extra])
+                    ->withErrors(['email' => $block['message']])
+                    ->with('resend_url', $block['resend'] ? route('register.resend.form', ['email' => $block['email'] ?? '']) : null)
                     ->onlyInput('email');
             }
         }

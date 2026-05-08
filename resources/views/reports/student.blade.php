@@ -10,7 +10,23 @@
         <p style="color:var(--text-secondary);margin-top:4px;">Your personal attendance history</p>
     </div>
     @if($studentRecord)
-        <a href="{{ route('reports.student.export') }}" class="btn btn-success">⬇ Export CSV</a>
+        <div class="dropdown" style="position:relative;">
+            <button class="btn btn-success" id="exportBtn" style="display:flex;align-items:center;gap:4px;">
+                ⬇ Export
+                <span style="font-size:0.7rem;">▼</span>
+            </button>
+            <div id="exportMenu" style="display:none;position:absolute;top:100%;right:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1);min-width:140px;z-index:1000;">
+                <a href="{{ route('reports.student.export', ['format' => 'csv']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                    📄 CSV
+                </a>
+                <a href="{{ route('reports.student.export', ['format' => 'excel']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                    📊 Excel
+                </a>
+                <a href="{{ route('reports.student.export', ['format' => 'pdf']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;" target="_blank">
+                    📑 PDF
+                </a>
+            </div>
+        </div>
     @endif
 </div>
 
@@ -104,10 +120,72 @@
                 </table>
             </div>
             <div style="margin-top:16px;display:flex;justify-content:flex-end;">
-                <a href="{{ route('reports.student.export') }}" class="btn btn-success">⬇ Export Full CSV</a>
+                <div class="dropdown" style="position:relative;">
+                    <button class="btn btn-success" id="exportBtn2" style="display:flex;align-items:center;gap:4px;">
+                        ⬇ Export Full Report
+                        <span style="font-size:0.7rem;">▼</span>
+                    </button>
+                    <div id="exportMenu2" style="display:none;position:absolute;top:100%;right:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1);min-width:140px;z-index:1000;">
+                        <a href="{{ route('reports.student.export', ['format' => 'csv']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                            📄 CSV
+                        </a>
+                        <a href="{{ route('reports.student.export', ['format' => 'excel']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;border-bottom:1px solid var(--border);">
+                            📊 Excel
+                        </a>
+                        <a href="{{ route('reports.student.export', ['format' => 'pdf']) }}" class="export-option" style="display:block;padding:8px 12px;font-size:0.8rem;color:var(--text-primary);text-decoration:none;" target="_blank">
+                            📑 PDF
+                        </a>
+                    </div>
+                </div>
             </div>
         @endif
     </div>
 @endif
+
+@push('scripts')
+<script>
+// Export dropdown toggle
+(function() {
+    const exportBtn = document.getElementById('exportBtn');
+    const exportMenu = document.getElementById('exportMenu');
+    const exportBtn2 = document.getElementById('exportBtn2');
+    const exportMenu2 = document.getElementById('exportMenu2');
+    
+    function setupDropdown(btn, menu) {
+        if (btn && menu) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+                // Close other menu
+                if (menu === exportMenu && exportMenu2) exportMenu2.style.display = 'none';
+                if (menu === exportMenu2 && exportMenu) exportMenu.style.display = 'none';
+            });
+            
+            menu.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+    }
+    
+    setupDropdown(exportBtn, exportMenu);
+    setupDropdown(exportBtn2, exportMenu2);
+    
+    document.addEventListener('click', function() {
+        if (exportMenu) exportMenu.style.display = 'none';
+        if (exportMenu2) exportMenu2.style.display = 'none';
+    });
+    
+    // Hover effects
+    document.querySelectorAll('.export-option').forEach(function(opt) {
+        opt.addEventListener('mouseenter', function() {
+            this.style.background = 'var(--background)';
+        });
+        opt.addEventListener('mouseleave', function() {
+            this.style.background = '';
+        });
+    });
+})();
+</script>
+@endpush
 
 @endsection

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Report;
+use App\Services\ReportExporter;
 use App\Traits\AppliesTenantTimezone;
 use App\Traits\LogsAudit;
 use Illuminate\Http\Request;
@@ -45,16 +46,17 @@ class ReportController extends Controller
         return view('reports.create', compact('events', 'recordTypes'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, ReportExporter $exporter)
     {
         $request->validate([
-            'name'        => 'required|string|max:255',
-            'type'        => 'required|in:attendance,event,record',
-            'event_id'    => 'nullable|exists:events,id',
-            'status'      => 'nullable|string',
-            'record_type' => 'nullable|string',
-            'date_from'   => 'nullable|date',
-            'date_to'     => 'nullable|date',
+            'name'          => 'required|string|max:255',
+            'type'          => 'required|in:attendance,event,record',
+            'event_id'      => 'nullable|exists:events,id',
+            'status'        => 'nullable|string',
+            'record_type'   => 'nullable|string',
+            'date_from'     => 'nullable|date',
+            'date_to'       => 'nullable|date',
+            'export_format' => 'nullable|in:csv,excel,pdf',
         ]);
 
         $tenantId = Auth::user()->tenant_id;
@@ -87,6 +89,20 @@ class ReportController extends Controller
 
         $this->logAudit('create', 'reports', $report->id, null, $report->toArray());
 
+        // If export format is specified, export immediately
+        if ($request->export_format) {
+            $baseFilename = 'report_' . $report->id . '_' . now()->format('Y-m-d_H-i-s');
+            
+            switch ($request->export_format) {
+                case 'excel':
+                    return $exporter->toExcel($data, $baseFilename . '.xls');
+                case 'pdf':
+                    return $exporter->toPdf($data, $request->name, $baseFilename . '.pdf');
+                case 'csv':
+                    return $exporter->toCsv($data, $baseFilename . '.csv');
+            }
+        }
+
         return redirect()->route('reports.show', $report->id)->with('success', 'Report generated successfully.');
     }
 
@@ -107,7 +123,7 @@ class ReportController extends Controller
         return redirect()->route('reports.index')->with('success', 'Report deleted successfully.');
     }
 
-    public function export(Report $report)
+    public function export(Report $report, Request $request, ReportExporter $exporter)
     {
         if ($report->tenant_id !== Auth::user()->tenant_id) abort(403);
 
@@ -115,28 +131,21 @@ class ReportController extends Controller
         $isStudentOnly = in_array('student', $userRoles) && !array_intersect(['admin', 'staff', 'instructor'], $userRoles);
         if ($isStudentOnly) abort(403);
 
-        $data     = is_array($report->data) ? $report->data : [];
-        $filename = 'report_' . $report->id . '_' . now()->format('Y-m-d_H-i-s') . '.csv';
-        $headers  = [
-            'Content-Type'        => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ];
+        $data = is_array($report->data) ? $report->data : [];
+        $format = $request->get('format', 'csv');
+        $baseFilename = 'report_' . $report->id . '_' . now()->format('Y-m-d_H-i-s');
 
-        $callback = function () use ($data) {
-            $file = fopen('php://output', 'w');
-            if (!empty($data)) {
-                fputcsv($file, array_keys((array) $data[0]));
-                foreach ($data as $row) {
-                    fputcsv($file, array_values((array) $row));
-                }
-            }
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        switch ($format) {
+            case 'excel':
+                return $exporter->toExcel($data, $baseFilename . '.xls');
+            case 'pdf':
+                return $exporter->toPdf($data, $report->name, $baseFilename . '.pdf');
+            default:
+                return $exporter->toCsv($data, $baseFilename . '.csv');
+        }
     }
 
-    public function studentExport()
+    public function studentExport(Request $request, ReportExporter $exporter)
     {
         $user          = Auth::user();
         $studentRecord = $user->studentRecord;
@@ -157,30 +166,29 @@ class ReportController extends Controller
                 'attendance.created_at as date'
             )
             ->orderByDesc('attendance.created_at')
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'event'    => $row->event ?? '(No Event)',
+                    'status'   => $row->status,
+                    'time_in'  => $row->time_in  ? \Carbon\Carbon::parse($row->time_in)->format('Y-m-d H:i') : '',
+                    'time_out' => $row->time_out ? \Carbon\Carbon::parse($row->time_out)->format('H:i') : '',
+                    'date'     => $row->date     ? \Carbon\Carbon::parse($row->date)->format('Y-m-d') : '',
+                ];
+            })
+            ->toArray();
 
-        $filename = 'my_attendance_' . now()->format('Y-m-d') . '.csv';
-        $headers  = [
-            'Content-Type'        => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ];
+        $format = $request->get('format', 'csv');
+        $baseFilename = 'my_attendance_' . now()->format('Y-m-d_H-i-s');
 
-        $callback = function () use ($rows) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, ['Event', 'Status', 'Time In', 'Time Out', 'Date']);
-            foreach ($rows as $row) {
-                fputcsv($file, [
-                    $row->event ?? '(No Event)',
-                    $row->status,
-                    $row->time_in  ? \Carbon\Carbon::parse($row->time_in)->format('Y-m-d H:i') : '',
-                    $row->time_out ? \Carbon\Carbon::parse($row->time_out)->format('H:i') : '',
-                    $row->date     ? \Carbon\Carbon::parse($row->date)->format('Y-m-d') : '',
-                ]);
-            }
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        switch ($format) {
+            case 'excel':
+                return $exporter->toExcel($rows, $baseFilename . '.xls');
+            case 'pdf':
+                return $exporter->toPdf($rows, 'My Attendance Report', $baseFilename . '.pdf');
+            default:
+                return $exporter->toCsv($rows, $baseFilename . '.csv');
+        }
     }
 
     private function studentReportsPage()

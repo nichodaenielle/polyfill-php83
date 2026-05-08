@@ -32,7 +32,7 @@ class Department extends Model
 
     public function teachers()
     {
-        return $this->hasMany(User::class)->whereJsonContains('roles', 'teacher');
+        return $this->hasMany(User::class)->whereJsonContains('roles', 'instructor');
     }
 
     public function subjects()

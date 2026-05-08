@@ -3,7 +3,7 @@
 @push('page-hint')
 <x-page-hint icon="📊" dismiss-key="reports-create">
     Choose a report type, then apply optional filters (date range, event, status).
-    The report is saved and can be exported as CSV from the Reports list.
+    Select an export format to download immediately, or leave blank to save the report for later export.
 </x-page-hint>
 @endpush
 @section('content')
@@ -44,6 +44,17 @@
                         <option value="event"      {{ old('type') === 'event'      ? 'selected' : '' }}>Event Report</option>
                         <option value="record"     {{ old('type') === 'record'     ? 'selected' : '' }}>Record Report</option>
                     </select>
+                </div>
+
+                <div>
+                    <label class="lbl">Export Format</label>
+                    <select id="export_format" name="export_format" class="inp">
+                        <option value="" {{ old('export_format') === '' ? 'selected' : '' }}>Save only (no export)</option>
+                        <option value="csv" {{ old('export_format') === 'csv' ? 'selected' : '' }}>📄 Export as CSV</option>
+                        <option value="excel" {{ old('export_format') === 'excel' ? 'selected' : '' }}>📊 Export as Excel</option>
+                        <option value="pdf" {{ old('export_format') === 'pdf' ? 'selected' : '' }}>📑 Export as PDF</option>
+                    </select>
+                    <p style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">Choose a format to download immediately, or leave blank to save for later export</p>
                 </div>
 
                 {{-- Date range --}}
@@ -108,7 +119,7 @@
                 </div>
 
                 <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
-                    <button type="submit" class="btn btn-primary btn-sm">Generate Report</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="submitBtn">Generate Report</button>
                     <a href="{{ route('reports.index') }}" class="btn btn-secondary btn-sm">Cancel</a>
                 </div>
             </div>
@@ -137,7 +148,27 @@ function showFilters(type) {
     if (type === 'event')  document.getElementById('filter-event').style.display  = 'flex';
     if (type === 'record') document.getElementById('filter-record').style.display = 'flex';
 }
-document.addEventListener('DOMContentLoaded', () => showFilters(document.getElementById('type').value));
+
+function updateSubmitButton() {
+    const format = document.getElementById('export_format').value;
+    const btn = document.getElementById('submitBtn');
+    
+    if (!format) {
+        btn.textContent = 'Generate Report';
+    } else if (format === 'csv') {
+        btn.textContent = 'Generate & Export CSV';
+    } else if (format === 'excel') {
+        btn.textContent = 'Generate & Export Excel';
+    } else if (format === 'pdf') {
+        btn.textContent = 'Generate & Export PDF';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    showFilters(document.getElementById('type').value);
+    document.getElementById('export_format').addEventListener('change', updateSubmitButton);
+    updateSubmitButton();
+});
 </script>
 
 @push('select2')

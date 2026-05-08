@@ -86,10 +86,25 @@ class RecordController extends Controller
                         ->first();
 
                     if ($dynamicField) {
+                        $value = $fieldValue;
+                        
+                        // Handle file upload
+                        if ($dynamicField->type === 'file' && $request->hasFile("dynamic_fields.{$fieldName}")) {
+                            $file = $request->file("dynamic_fields.{$fieldName}");
+                            
+                            // Validate file is an actual image/document
+                            $request->validate([
+                                "dynamic_fields.{$fieldName}" => 'file|max:10240|mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx',
+                            ]);
+                            
+                            $path = $file->store("records/{$record->id}", 'public');
+                            $value = $path;
+                        }
+                        
                         \App\Models\RecordFieldValue::create([
                             'record_id'        => $record->id,
                             'dynamic_field_id' => $dynamicField->id,
-                            'value'            => is_array($fieldValue) ? json_encode($fieldValue) : $fieldValue,
+                            'value'            => is_array($value) ? json_encode($value) : $value,
                         ]);
                     }
                 }
@@ -178,10 +193,25 @@ class RecordController extends Controller
                         ->first();
 
                     if ($dynamicField) {
+                        $value = $fieldValue;
+                        
+                        // Handle file upload
+                        if ($dynamicField->type === 'file' && $request->hasFile("dynamic_fields.{$fieldName}")) {
+                            $file = $request->file("dynamic_fields.{$fieldName}");
+                            
+                            // Validate file
+                            $request->validate([
+                                "dynamic_fields.{$fieldName}" => 'file|max:10240|mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx',
+                            ]);
+                            
+                            $path = $file->store("records/{$record->id}", 'public');
+                            $value = $path;
+                        }
+                        
                         \App\Models\RecordFieldValue::create([
                             'record_id'        => $record->id,
                             'dynamic_field_id' => $dynamicField->id,
-                            'value'            => is_array($fieldValue) ? json_encode($fieldValue) : $fieldValue,
+                            'value'            => is_array($value) ? json_encode($value) : $value,
                         ]);
                     }
                 }
@@ -212,6 +242,78 @@ class RecordController extends Controller
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Failed to delete record: ' . $e->getMessage());
         }
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer',
+        ]);
+
+        $tenantId = Auth::user()->tenant_id;
+        $ids = $request->ids;
+
+        try {
+            $records = Record::where('tenant_id', $tenantId)
+                ->whereIn('id', $ids)
+                ->get();
+
+            $count = 0;
+            foreach ($records as $record) {
+                $oldValues = $record->toArray();
+                $record->delete();
+                $this->logAudit('delete', 'records', $record->id, $oldValues, null);
+                $count++;
+            }
+
+            return redirect()->route('records.index')->with('success', "Deleted {$count} record(s) successfully.");
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Failed to delete records: ' . $e->getMessage());
+        }
+    }
+
+    public function bulkExport(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|string',
+        ]);
+
+        $tenantId = Auth::user()->tenant_id;
+        $ids = explode(',', $request->ids);
+
+        $records = Record::where('tenant_id', $tenantId)
+            ->whereIn('id', $ids)
+            ->with(['fieldValues.dynamicField'])
+            ->get();
+
+        $filename = 'records_export_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function () use ($records) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['ID', 'Name', 'Type', 'ID Number', 'Email', 'Phone', 'Created']);
+
+            foreach ($records as $record) {
+                $data = is_array($record->data) ? $record->data : (json_decode($record->data, true) ?? []);
+                fputcsv($file, [
+                    $record->id,
+                    $record->name,
+                    $record->type,
+                    $record->qr_code,
+                    $data['email'] ?? '',
+                    $data['phone'] ?? '',
+                    $record->created_at->format('Y-m-d H:i:s'),
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     private function getRecordSnapshot(Record $record): array

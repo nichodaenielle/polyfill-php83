@@ -64,11 +64,20 @@
             <p class="subtitle">Sign in to manage records, attendance, events, and reports.</p>
 
             @if($errors->any())
-                <div class="error">{!! $errors->first() !!}</div>
+                <div class="error">{{ $errors->first('email') }}</div>
+                @if(session('resend_url'))
+                    <div style="margin-top: 8px; font-size: 0.875rem;">
+                        <a href="{{ session('resend_url') }}" style="color: {{ config('branding.accent') }}; text-decoration: underline;">Resend verification email</a>
+                    </div>
+                @endif
             @endif
 
             @if(session('error'))
                 <div class="error">{{ session('error') }}</div>
+            @endif
+
+            @if(session('status'))
+                <div style="background:#d1fae5;border:1px solid #a7f3d0;color:#065f46;padding:12px 14px;border-radius:10px;margin-bottom:16px;font-size:0.875rem;">{{ session('status') }}</div>
             @endif
 
             <form method="POST" action="{{ route('login') }}">
@@ -79,7 +88,10 @@
                            required autofocus autocomplete="email" />
                 </div>
                 <div class="field">
-                    <label for="password">Password</label>
+                    <label for="password" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>Password</span>
+                        <a href="{{ route('password.request') }}" style="font-size:0.75rem;font-weight:400;color:{{ config('branding.accent') }};text-decoration:none;">Forgot?</a>
+                    </label>
                     <input id="password" type="password" name="password"
                            required autocomplete="current-password" />
                 </div>

@@ -220,6 +220,114 @@ class EventController extends Controller
         return redirect()->route('events.index')->with('success', 'Event deleted successfully.');
     }
 
+    public function bulkDelete(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer',
+        ]);
+
+        $tenantId = Auth::user()->tenant_id;
+        $ids = $request->ids;
+
+        try {
+            $events = Event::where('tenant_id', $tenantId)
+                ->whereIn('id', $ids)
+                ->get();
+
+            $count = 0;
+            foreach ($events as $event) {
+                // Check authorization
+                if (in_array('admin', Auth::user()->roles ?? []) || $event->instructor_id === Auth::id()) {
+                    $oldValues = $event->toArray();
+                    $event->delete();
+                    $this->logAudit('delete', 'events', $event->id, $oldValues, null);
+                    $count++;
+                }
+            }
+
+            return redirect()->route('events.index')->with('success', "Deleted {$count} event(s) successfully.");
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Failed to delete events: ' . $e->getMessage());
+        }
+    }
+
+    public function bulkExport(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|string',
+        ]);
+
+        $tenantId = Auth::user()->tenant_id;
+        $ids = explode(',', $request->ids);
+
+        $events = Event::where('tenant_id', $tenantId)
+            ->whereIn('id', $ids)
+            ->get();
+
+        $filename = 'events_export_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function () use ($events) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['ID', 'Name', 'Type', 'Status', 'Mode', 'Start Date', 'End Date', 'Visibility']);
+
+            foreach ($events as $event) {
+                fputcsv($file, [
+                    $event->id,
+                    $event->name,
+                    $event->type,
+                    $event->status,
+                    $event->attendance_mode ?? 'single',
+                    $event->start_date,
+                    $event->end_date,
+                    $event->visibility ?? 'public',
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    public function bulkStatus(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer',
+            'status' => 'required|in:active,inactive,upcoming,completed',
+        ]);
+
+        $tenantId = Auth::user()->tenant_id;
+        $ids = $request->ids;
+        $status = $request->status;
+
+        try {
+            $events = Event::where('tenant_id', $tenantId)
+                ->whereIn('id', $ids)
+                ->get();
+
+            $count = 0;
+            foreach ($events as $event) {
+                // Check authorization
+                if (in_array('admin', Auth::user()->roles ?? []) || $event->instructor_id === Auth::id()) {
+                    $oldValues = $event->toArray();
+                    $event->update(['status' => $status]);
+                    $this->logAudit('update', 'events', $event->id, $oldValues, $event->toArray());
+                    $count++;
+                }
+            }
+
+            return redirect()->route('events.index')->with('success', "Updated {$count} event(s) to {$status}.");
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Failed to update events: ' . $e->getMessage());
+        }
+    }
+
     private function authorizeEventMutation(Event $event): void
     {
         $user = Auth::user();

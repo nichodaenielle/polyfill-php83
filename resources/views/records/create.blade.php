@@ -17,7 +17,7 @@
         <a href="{{ route('records.index') }}" class="btn btn-secondary">← Back to Records</a>
     </div>
 
-    <form method="POST" action="{{ route('records.store') }}" id="recordForm">
+    <form method="POST" action="{{ route('records.store') }}" id="recordForm" enctype="multipart/form-data">
         @csrf
 
         {{-- Basic Information --}}
@@ -203,6 +203,9 @@ function renderField(field, value) {
             break;
         case 'checkbox':
             input = '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="' + id + '" name="' + name + '" value="1"' + (value ? ' checked' : '') + '> <span>' + (field.placeholder || 'Yes') + '</span></label>';
+            break;
+        case 'file':
+            input = '<input type="file" id="' + id + '" name="' + name + '" class="form-input" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx" ' + req + '><small style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;display:block;">Max 10MB. Allowed: JPG, PNG, PDF, DOC, DOCX, XLS, XLSX</small>';
             break;
         default:
             input = '<input type="' + field.type + '" id="' + id + '" name="' + name + '" class="form-input" ' + ph + ' value="' + (value || '') + '" ' + req + '>';

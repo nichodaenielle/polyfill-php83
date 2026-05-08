@@ -17,10 +17,6 @@ class NotificationController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
-        if (request()->wantsJson() || request()->header('Accept') === 'text/html') {
-            return view('notifications.history', compact('notifications'));
-        }
-
         $view = $user->is_superadmin ? 'superadmin.notifications.history' : 'notifications.history';
         return view($view, compact('notifications'));
     }

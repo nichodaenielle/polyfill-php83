@@ -13,7 +13,15 @@
         <h1 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.2;">Users</h1>
         <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">{{ $users->total() }} {{ $users->total() === 1 ? 'user' : 'users' }} in your organization</p>
     </div>
-    <div style="display:flex;gap:8px;">
+    <div style="display:flex;gap:8px;align-items:center;">
+        <div id="bulkActionsContainer" style="display:none;">
+            <select id="bulkActionSelect" class="btn btn-secondary btn-sm" style="padding:6px 10px;">
+                <option value="">Bulk Actions</option>
+                <option value="delete">Delete Selected</option>
+                <option value="export">Export Selected</option>
+            </select>
+            <button type="button" id="applyBulkAction" class="btn btn-primary btn-sm">Apply</button>
+        </div>
         <a href="{{ route('invite.create') }}" class="btn btn-secondary btn-sm">✉ Invite</a>
         <a href="{{ route('users.create') }}" class="btn btn-primary btn-sm">+ Add User</a>
     </div>
@@ -34,7 +42,7 @@
             </div>
             <select name="role" style="padding:7px 12px;border:1px solid var(--border);border-radius:7px;font-size:0.8rem;background:var(--background);color:var(--text-primary);outline:none;">
                 <option value="">All Roles</option>
-                @foreach(['admin','staff','teacher','student'] as $r)
+                @foreach(['admin','staff','instructor','student'] as $r)
                     <option value="{{ $r }}" {{ request('role') === $r ? 'selected' : '' }}>{{ ucfirst($r) }}</option>
                 @endforeach
             </select>
@@ -59,6 +67,9 @@
             <table class="table" style="width:100%;border-collapse:collapse;">
                 <thead>
                     <tr>
+                        <th style="width:40px;">
+                            <input type="checkbox" id="selectAll" style="cursor:pointer;">
+                        </th>
                         <th style="width:40px;"></th>
                         <th>Name</th>
                         <th>Email</th>
@@ -71,6 +82,11 @@
                 <tbody>
                     @foreach($users as $user)
                     <tr>
+                        <td style="padding:8px 12px;">
+                            @if($user->id !== auth()->id())
+                            <input type="checkbox" class="user-checkbox" value="{{ $user->id }}" style="cursor:pointer;">
+                            @endif
+                        </td>
                         <td style="padding:8px 12px;"><x-avatar :user="$user" :size="28" /></td>
                         <td style="padding:8px 12px;font-size:0.82rem;font-weight:600;">
                             {{ $user->name }}
@@ -122,4 +138,89 @@
 .table tr:last-child td { border-bottom:none; }
 .table tr:hover td { background:var(--background); }
 </style>
+
+<script>
+// Bulk actions
+(function() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.user-checkbox');
+    const bulkContainer = document.getElementById('bulkActionsContainer');
+    const bulkSelect = document.getElementById('bulkActionSelect');
+    const applyBtn = document.getElementById('applyBulkAction');
+    
+    if (!selectAll) return;
+    
+    function updateBulkUI() {
+        const selected = Array.from(checkboxes).filter(cb => cb.checked);
+        if (selected.length > 0) {
+            bulkContainer.style.display = 'flex';
+            bulkContainer.style.gap = '8px';
+        } else {
+            bulkContainer.style.display = 'none';
+        }
+    }
+    
+    selectAll.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = this.checked);
+        updateBulkUI();
+    });
+    
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            selectAll.checked = Array.from(checkboxes).every(c => c.checked);
+            updateBulkUI();
+        });
+    });
+    
+    applyBtn.addEventListener('click', function() {
+        const action = bulkSelect.value;
+        const selected = Array.from(checkboxes).filter(cb => cb.checked).map(cb => cb.value);
+        
+        if (!action) {
+            window.toast.show('Please select an action', 'warning');
+            return;
+        }
+        
+        if (selected.length === 0) {
+            window.toast.show('Please select at least one user', 'warning');
+            return;
+        }
+        
+        if (action === 'delete') {
+            window.modal.show({
+                title: 'Delete Users',
+                message: `Delete ${selected.length} user(s)? This cannot be undone.`,
+                type: 'confirm',
+                confirmText: 'Delete'
+            }).then(confirmed => {
+                if (!confirmed) return;
+                
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '{{ route("users.bulk-delete") }}';
+                
+                const csrf = document.createElement('input');
+                csrf.type = 'hidden';
+                csrf.name = '_token';
+                csrf.value = '{{ csrf_token() }}';
+                form.appendChild(csrf);
+                
+                selected.forEach(id => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = id;
+                    form.appendChild(input);
+                });
+                
+                document.body.appendChild(form);
+                form.submit();
+            });
+        } else if (action === 'export') {
+            const ids = selected.join(',');
+            window.location.href = '{{ route("users.bulk-export") }}?ids=' + ids;
+        }
+    });
+})();
+</script>
 @endsection

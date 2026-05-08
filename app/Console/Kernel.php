@@ -13,7 +13,10 @@ class Kernel extends ConsoleKernel
 
     protected function schedule(Schedule $schedule): void
     {
-        // Define scheduled tasks here.
+        $schedule->command('invites:expire')->daily();
+        $schedule->command('notifications:cleanup')->weekly();
+        $schedule->command('events:complete-expired')->hourly();
+        $schedule->command('attendance:send-reminders')->dailyAt('08:00');
     }
 
     protected function commands(): void

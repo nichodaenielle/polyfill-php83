@@ -130,7 +130,7 @@ class DynamicField extends Model
     private function buildTextarea($attributes, $value)
     {
         unset($attributes['type']);
-        $content = $value ?? '';
+        $content = htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
         
         return $this->buildTag('textarea', $attributes, $content);
     }
@@ -147,7 +147,9 @@ class DynamicField extends Model
                 }
                 
                 $selected = ($optionValue == $value) ? 'selected' : '';
-                $options .= "<option value=\"{$optionValue}\" {$selected}>{$optionLabel}</option>";
+                $escapedValue = htmlspecialchars($optionValue, ENT_QUOTES, 'UTF-8');
+                $escapedLabel = htmlspecialchars($optionLabel, ENT_QUOTES, 'UTF-8');
+                $options .= "<option value=\"{$escapedValue}\" {$selected}>{$escapedLabel}</option>";
             }
         }
         
@@ -183,7 +185,9 @@ class DynamicField extends Model
     {
         $html = '';
         foreach ($attributes as $key => $value) {
-            $html .= "{$key}=\"{$value}\" ";
+            $escapedKey = htmlspecialchars($key, ENT_QUOTES, 'UTF-8');
+            $escapedValue = htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+            $html .= "{$escapedKey}=\"{$escapedValue}\" ";
         }
         return rtrim($html);
     }

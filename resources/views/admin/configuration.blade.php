@@ -159,6 +159,62 @@
                             </div>
                         </div>
 
+                        {{-- Mail Configuration --}}
+                        <div class="config-card">
+                            <div class="config-card-header">
+                                <h4 class="config-title">📧 Mail Configuration</h4>
+                                <p class="config-description">SMTP settings for sending emails</p>
+                            </div>
+                            <form id="mailForm">
+                                <div class="config-form">
+                                    <div class="form-group">
+                                        <label class="form-label">SMTP Host *</label>
+                                        <input type="text" name="mail_host" id="mail_host" class="form-input" 
+                                               value="{{ $tenant->mail_host ?? '' }}" placeholder="smtp.gmail.com" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">SMTP Port *</label>
+                                        <input type="number" name="mail_port" id="mail_port" class="form-input" 
+                                               value="{{ $tenant->mail_port ?? 587 }}" placeholder="587" required>
+                                        <small class="form-help">Common: 587 (TLS), 465 (SSL), 25 (unencrypted)</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Encryption</label>
+                                        <select name="mail_encryption" id="mail_encryption" class="form-select">
+                                            <option value="" {{ empty($tenant->mail_encryption) ? 'selected' : '' }}>None</option>
+                                            <option value="tls" {{ ($tenant->mail_encryption ?? 'tls') === 'tls' ? 'selected' : '' }}>TLS</option>
+                                            <option value="ssl" {{ ($tenant->mail_encryption ?? '') === 'ssl' ? 'selected' : '' }}>SSL</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Username (Email) *</label>
+                                        <input type="email" name="mail_username" id="mail_username" class="form-input" 
+                                               value="{{ $tenant->mail_username ?? '' }}" placeholder="your-email@gmail.com" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Password / App Password *</label>
+                                        <input type="password" name="mail_password" id="mail_password" class="form-input" 
+                                               value="{{ $tenant->mail_password ?? '' }}" placeholder="••••••••••••••••" required>
+                                        <small class="form-help">For Gmail, use an <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:var(--accent);">App Password</a></small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">From Address *</label>
+                                        <input type="email" name="mail_from_address" id="mail_from_address" class="form-input" 
+                                               value="{{ $tenant->mail_from_address ?? '' }}" placeholder="noreply@yourdomain.com" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">From Name</label>
+                                        <input type="text" name="mail_from_name" id="mail_from_name" class="form-input" 
+                                               value="{{ $tenant->mail_from_name ?? $tenant->name }}" placeholder="{{ $tenant->name }}">
+                                    </div>
+                                    <div class="config-actions">
+                                        <button type="submit" class="btn btn-primary btn-sm">💾 Save Mail Settings</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" id="testMailBtn">📤 Send Test Email</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
                         {{-- Localization --}}
                         <div class="config-card">
                             <div class="config-card-header">
@@ -1204,6 +1260,16 @@ class ConfigurationManager {
             e.preventDefault();
             await this.saveGeneralConfig();
         });
+        
+        // Mail form
+        document.getElementById('mailForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await this.saveMailConfig();
+        });
+        
+        document.getElementById('testMailBtn')?.addEventListener('click', async () => {
+            await this.sendTestEmail();
+        });
     }
 
     async saveGeneralConfig() {
@@ -1226,6 +1292,44 @@ class ConfigurationManager {
             this.showToast(result.message || 'General settings saved', 'success');
         } catch (err) {
             this.showToast('Error saving settings: ' + err.message, 'error');
+        }
+    }
+
+    async saveMailConfig() {
+        const formData = new FormData(document.getElementById('mailForm'));
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        try {
+            const res = await fetch('/admin/config/mail', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf },
+                body: formData
+            });
+            if (!res.ok) throw new Error('Server error ' + res.status);
+            const result = await res.json();
+            this.showToast(result.message || 'Mail settings saved', 'success');
+        } catch (err) {
+            this.showToast('Error saving mail settings: ' + err.message, 'error');
+        }
+    }
+
+    async sendTestEmail() {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const btn = document.getElementById('testMailBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+        try {
+            const res = await fetch('/admin/config/mail/test', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf }
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.message || 'Server error ' + res.status);
+            this.showToast(result.message || 'Test email sent', 'success');
+        } catch (err) {
+            this.showToast('Error: ' + err.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '📤 Send Test Email';
         }
     }
 

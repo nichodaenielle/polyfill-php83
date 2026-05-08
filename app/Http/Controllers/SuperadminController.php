@@ -122,8 +122,27 @@ class SuperadminController extends Controller
         ]);
     }
 
-    public function purgeTestData()
+    public function purgeTestData(Request $request)
     {
+        // Require typed confirmation
+        $request->validate([
+            'confirmation' => 'required|string',
+        ]);
+
+        if ($request->input('confirmation') !== 'PURGE_ALL_DATA') {
+            return redirect()->back()->withErrors(['confirmation' => 'Confirmation text does not match. Type "PURGE_ALL_DATA" to proceed.']);
+        }
+
+        // Log purge action to audit
+        \App\Models\AuditLog::create([
+            'tenant_id' => null,
+            'user_id' => Auth::id(),
+            'action' => 'purge_all_data',
+            'entity_type' => 'System',
+            'entity_id' => null,
+            'changes' => ['initiated_by' => Auth::user()->email, 'timestamp' => now()->toDateTimeString()],
+        ]);
+
         try {
             DB::unprepared('SET FOREIGN_KEY_CHECKS=0');
             
@@ -156,11 +175,11 @@ class SuperadminController extends Controller
             });
             Tenant::truncate();
 
-            DB::unprepared('SET FOREIGN_KEY_CHECKS=1');
             return redirect()->route('superadmin.dashboard')->with('success', 'All test data purged. Platform is clean.');
         } catch (\Exception $e) {
-            DB::unprepared('SET FOREIGN_KEY_CHECKS=1');
             return redirect()->route('superadmin.dashboard')->with('error', 'Purge failed: ' . $e->getMessage());
+        } finally {
+            DB::unprepared('SET FOREIGN_KEY_CHECKS=1');
         }
     }
 
@@ -393,6 +412,16 @@ public function showTenant(Tenant $tenant)
             return redirect()->back()->with('error', 'No admin user found for this tenant.');
         }
 
+        // Log impersonation start
+        \App\Models\AuditLog::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => Auth::id(),
+            'action' => 'impersonate_start',
+            'entity_type' => 'User',
+            'entity_id' => $admin->id,
+            'changes' => ['impersonated_user_id' => $admin->id, 'impersonated_user_email' => $admin->email],
+        ]);
+
         // Store original superadmin ID in session
         session(['impersonating_as' => $admin->id, 'impersonator_id' => Auth::id()]);
 
@@ -404,9 +433,25 @@ public function showTenant(Tenant $tenant)
     public function stopImpersonating()
     {
         $superadminId = session('impersonator_id');
+        $impersonatedUserId = session('impersonating_as');
 
         if (!$superadminId) {
             return redirect()->route('dashboard');
+        }
+
+        // Log impersonation end
+        if ($impersonatedUserId) {
+            $impersonatedUser = User::find($impersonatedUserId);
+            if ($impersonatedUser) {
+                \App\Models\AuditLog::create([
+                    'tenant_id' => $impersonatedUser->tenant_id,
+                    'user_id' => $superadminId,
+                    'action' => 'impersonate_end',
+                    'entity_type' => 'User',
+                    'entity_id' => $impersonatedUserId,
+                    'changes' => ['impersonated_user_id' => $impersonatedUserId],
+                ]);
+            }
         }
 
         $superadmin = User::find($superadminId);

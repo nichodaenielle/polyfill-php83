@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\InviteUserMail;
 use App\Models\User;
 use App\Models\UserInvite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class InviteController extends Controller
@@ -93,12 +95,13 @@ class InviteController extends Controller
         }
 
         $user = User::create([
-            'tenant_id'  => $invite->tenant_id,
-            'name'       => $request->name,
-            'email'      => $invite->email,
-            'password'   => $request->password,
-            'roles'      => [$invite->role],
-            'is_active'  => true,
+            'tenant_id'         => $invite->tenant_id,
+            'name'              => $request->name,
+            'email'             => $invite->email,
+            'password'          => $request->password,
+            'roles'             => [$invite->role],
+            'is_active'         => true,
+            'email_verified_at' => now(), // Auto-verify invited users
         ]);
 
         // Mark invite as used

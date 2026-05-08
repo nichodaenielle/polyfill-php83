@@ -12,7 +12,7 @@
         <a href="{{ route('records.show', $record->id) }}" class="btn btn-secondary">← Back</a>
     </div>
 
-    <form method="POST" action="{{ route('records.update', $record->id) }}" id="editRecordForm">
+    <form method="POST" action="{{ route('records.update', $record->id) }}" id="editRecordForm" enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
@@ -211,6 +211,10 @@ function renderField(field, value) {
             break;
         case 'checkbox':
             input = '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="' + id + '" name="' + name + '" value="1"' + (value ? ' checked' : '') + '> <span>' + (field.placeholder || 'Yes') + '</span></label>';
+            break;
+        case 'file':
+            let fileInfo = value ? '<div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:4px;">Current: ' + value.split('/').pop() + '</div>' : '';
+            input = fileInfo + '<input type="file" id="' + id + '" name="' + name + '" class="form-input" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx"><small style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;display:block;">Max 10MB. Leave empty to keep existing file.</small>';
             break;
         default:
             input = '<input type="' + field.type + '" id="' + id + '" name="' + name + '" class="form-input" ' + ph + ' value="' + (value || '') + '" ' + req + '>';

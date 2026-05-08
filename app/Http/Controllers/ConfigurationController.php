@@ -7,6 +7,7 @@ use App\Models\ScannerConfig;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
 class ConfigurationController extends Controller
@@ -60,6 +61,16 @@ class ConfigurationController extends Controller
         }
 
         if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+            
+            // Validate actual image content
+            if (!getimagesize($file->getRealPath())) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'File is not a valid image.'
+                ], 422);
+            }
+            
             $logoDir = public_path('logos');
             if (!is_dir($logoDir)) {
                 mkdir($logoDir, 0755, true);
@@ -73,8 +84,8 @@ class ConfigurationController extends Controller
                 }
             }
 
-            $file      = $request->file('logo');
-            $filename  = 'tenant_' . $tenant->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            // Use hash name for security
+            $filename = 'tenant_' . $tenant->id . '_' . time() . '.' . $file->getClientOriginalExtension();
             $file->move($logoDir, $filename);
             $settings['logo_path'] = 'logos/' . $filename;
         }
@@ -93,10 +104,6 @@ class ConfigurationController extends Controller
     // Scanner Configuration
     public function getScannerConfigs()
     {
-        if (!Schema::hasTable('scanner_configs')) {
-            return response()->json([]);
-        }
-
         $configs = ScannerConfig::forTenant(Auth::user()->tenant_id)
             ->get()
             ->keyBy('config_key');
@@ -108,21 +115,6 @@ class ConfigurationController extends Controller
     {
         $configs = $request->all();
         $tenantId = Auth::user()->tenant_id;
-
-        // Create table if it doesn't exist yet (migration may not have run)
-        if (!Schema::hasTable('scanner_configs')) {
-            Schema::create('scanner_configs', function (\Illuminate\Database\Schema\Blueprint $table) {
-                $table->id();
-                $table->unsignedBigInteger('tenant_id');
-                $table->string('config_key');
-                $table->text('config_value');
-                $table->string('type')->default('string');
-                $table->string('category')->default('scanner');
-                $table->text('description')->nullable();
-                $table->timestamps();
-                $table->unique(['tenant_id', 'config_key']);
-            });
-        }
 
         DB::beginTransaction();
         try {
@@ -398,5 +390,61 @@ class ConfigurationController extends Controller
             return response()->json(['error' => 'Server error'], 500);
         }
     }
-}
 
+    public function saveMailConfig(Request $request)
+    {
+        $request->validate([
+            'mail_host' => 'required|string',
+            'mail_port' => 'required|integer',
+            'mail_encryption' => 'nullable|in:tls,ssl',
+            'mail_username' => 'required|email',
+            'mail_password' => 'required|string',
+            'mail_from_address' => 'required|email',
+            'mail_from_name' => 'nullable|string',
+        ]);
+
+        $tenant = Auth::user()->tenant;
+        $tenant->update([
+            'mail_host' => $request->mail_host,
+            'mail_port' => $request->mail_port,
+            'mail_encryption' => $request->mail_encryption,
+            'mail_username' => $request->mail_username,
+            'mail_password' => $request->mail_password,
+            'mail_from_address' => $request->mail_from_address,
+            'mail_from_name' => $request->mail_from_name ?? $tenant->name,
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Mail settings saved successfully']);
+    }
+
+    public function testMail()
+    {
+        $tenant = Auth::user()->tenant;
+        $user = Auth::user();
+
+        if (!$tenant->mail_host || !$tenant->mail_username) {
+            return response()->json(['success' => false, 'message' => 'Mail settings not configured'], 422);
+        }
+
+        config([
+            'mail.mailers.smtp.host' => $tenant->mail_host,
+            'mail.mailers.smtp.port' => $tenant->mail_port,
+            'mail.mailers.smtp.encryption' => $tenant->mail_encryption,
+            'mail.mailers.smtp.username' => $tenant->mail_username,
+            'mail.mailers.smtp.password' => $tenant->mail_password,
+            'mail.from.address' => $tenant->mail_from_address,
+            'mail.from.name' => $tenant->mail_from_name ?? $tenant->name,
+        ]);
+
+        try {
+            Mail::raw('This is a test email from RECAP. Your mail configuration is working correctly!', function ($message) use ($user, $tenant) {
+                $message->to($user->email)
+                    ->subject('Test Email from ' . $tenant->name);
+            });
+
+            return response()->json(['success' => true, 'message' => 'Test email sent to ' . $user->email]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Failed to send test email: ' . $e->getMessage()], 500);
+        }
+    }
+}

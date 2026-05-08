@@ -146,13 +146,6 @@
                                 <span class="badge badge-success" style="font-size:0.65rem;">🌐 Public</span>
                             <?php endif; ?>
                         </td>
-                        <td data-col="visibility">
-                            <?php if(($event->visibility ?? 'public') === 'enrolled'): ?>
-                                <span class="badge badge-warning" style="font-size:0.65rem;">🔒 Enrolled</span>
-                            <?php else: ?>
-                                <span class="badge badge-success" style="font-size:0.65rem;">🌐 Public</span>
-                            <?php endif; ?>
-                        </td>
                         <td data-col="status">
                             <span class="badge <?php echo e($event->status === 'active' ? 'badge-success' : ($event->status === 'upcoming' ? 'badge-primary' : 'badge-warning')); ?>" style="font-size:0.65rem;">
                                 <?php echo e(ucfirst($event->status)); ?>
